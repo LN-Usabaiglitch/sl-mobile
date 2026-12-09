@@ -56,7 +56,7 @@ function qerr(e,pre){if(e.code==="resource-exhausted")quota();else toast(pre+(e.
 $("#lf").onsubmit=async e=>{e.preventDefault();$("#lerr").textContent="";try{await signInWithEmailAndPassword(auth,$("#le").value.trim(),$("#lp").value)}catch(x){$("#lerr").textContent="ອີເມວ ຫຼື ລະຫັດຜ່ານບໍ່ຖືກຕ້ອງ"}};
 onAuthStateChanged(auth,u=>{
   const bt=document.getElementById("boot");if(bt)bt.style.display="none";
-  const buildTag=document.getElementById("login-build");if(buildTag)buildTag.textContent="NEW 09.12.2026 B";
+  const buildTag=document.getElementById("login-build");if(buildTag)buildTag.textContent="NEW 09.12.2026 C";
   unsubs.forEach(f=>f());unsubs=[];
   if(!u){$("#app").style.display="none";$("#login").style.display="flex";return}
   $("#login").style.display="none";$("#app").style.display="flex";
@@ -65,7 +65,7 @@ onAuthStateChanged(auth,u=>{
 });
 function navDraw(){
   const it=[["jobs","📱 ງານທັງໝົດ"],["dash","📊 ພາບລວມ"],["xls","📥 Excel"],["set","⚙️ ຕັ້ງຄ່າ"]],on=(view==="form"||view==="det")?"jobs":view;
-  $("#nav").innerHTML="<h1>"+esc(S.name)+" <small class=\"build-tag\">NEW 09.12.2026 B</small></h1>"+it.map(i=>`<button class="${on===i[0]?"on":""}" onclick="go('${i[0]}')">${i[1]}</button>`).join("")+`<span class="sp"></span><button onclick="logout()">🚪 ອອກ</button>`;
+  $("#nav").innerHTML="<h1>"+esc(S.name)+"</h1><small class=\"build-tag\">NEW 09.12.2026 C</small>"+it.map(i=>`<button class="${on===i[0]?"on":""}" onclick="go('${i[0]}')">${i[1]}</button>`).join("")+`<span class="sp"></span><button onclick="logout()">🚪 ອອກ</button>`;
 }
 function draw(){const draft=view==="det"&&workDirty&&$("#ns")&&$("#tc")?[$("#ns").value,$("#tc").value]:null;navDraw();({dash:vDash,jobs:vJobs,form:vForm,det:vDet,set:vSet,xls:vXls})[view]();if(draft&&$("#ns")&&$("#tc")){for(const [id,v] of [["ns",draft[0]],["tc",draft[1]]]){const el=$("#"+id);if(![...el.options].some(o=>o.value===v))el.add(new Option(v,v));el.value=v}}}
 function refresh(){
@@ -128,30 +128,38 @@ const getSel=id=>[...document.querySelectorAll("#"+id+" .chip.on")].map(b=>b.dat
 const choiceKeys={g_issues:"issues",g_conds:"conds",g_s2:"foundL",g_s3:"afterL"};
 const choiceNorm=v=>String(v||"").normalize("NFKC").toLowerCase().replace(/[\s\p{P}]+/gu,"");
 function choiceMatch(v,q){const a=choiceNorm(v),b=choiceNorm(q);return !b||a.includes(b)}
+// Job entries and reusable presets are intentionally independent.
+function chosenMarkup(id,items){return items.map(v=>`<button type="button" class="chip on" data-v="${esc(v)}" onclick="removeChosen('${id}',this)" title="ລົບອອກຈາກງານນີ້">${esc(v)} ×</button>`).join("")||'<small class="choice-hint">ຍັງບໍ່ໄດ້ເລືອກ</small>'}
+function chosenItems(id){return [...document.querySelectorAll("#chosen_"+id+" .chip")].map(b=>b.dataset.v)}
+function presetMarkup(id,list,selected=[]){return list.map(v=>`<button type="button" class="chip${selected.includes(v)?" on":""}" aria-pressed="${selected.includes(v)}" data-v="${esc(v)}" onclick="pickPreset('${id}',this)">${esc(v)}</button>`).join("")||'<small class="choice-hint">ຍັງບໍ່ມີຕົວເລືອກ</small>'}
+function manageMarkup(id,list){return list.map(v=>`<div class="preset-row"><span>${esc(v)}</span><button type="button" class="btn r" data-v="${esc(v)}" onclick="deletePreset('${id}',this)">ລົບ</button></div>`).join("")||'<small class="choice-hint">ຍັງບໍ່ມີຕົວເລືອກ</small>'}
 function choiceBox(id,k,title,sel){
-  return `${pl(k,title)}<div class="choice-search"><div class="inl"><input id="search_${id}" type="text" autocomplete="off" placeholder="ພິມຄົ້ນຫາ ຫຼື ພິມລາຍການໃໝ່..." aria-label="${esc(title)}" oninput="filterChoices('${id}')" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();addChoice('${id}')}"><button type="button" class="btn g" onclick="addChoice('${id}')">+ ເພີ່ມ</button></div><small class="choice-hint" id="hint_${id}" aria-live="polite">ພິມແລ້ວເລືອກລາຍການ ຫຼື ພິມເອງແລ້ວບັນທຶກ</small></div>${chips(id,S[k],sel,true)}`;
+  return `<section class="choice-box"><label for="search_${id}">${title}</label><div class="choice-search"><input id="search_${id}" type="text" autocomplete="off" placeholder="ພິມອາການ ຫຼື ຄົ້ນຫາ..." aria-label="${esc(title)}" oninput="filterChoices('${id}')" onkeydown="if(event.key==='Enter'&&!event.isComposing)event.preventDefault()"><small class="choice-hint" id="hint_${id}" aria-live="polite">ພິມແລ້ວກົດບັນທຶກໄດ້ເລີຍ — ສະເພາະງານນີ້</small></div><label>ຕົວເລືອກປະຈຳ (ກົດເລືອກ)</label><div class="chips" id="${id}">${presetMarkup(id,S[k],sel)}</div><label>ລາຍການທີ່ເລືອກສຳລັບງານນີ້</label><div class="chips" id="chosen_${id}">${chosenMarkup(id,sel)}</div><details class="preset-manager"><summary>⚙ ຈັດການຕົວເລືອກປະຈຳ (+ / ລົບ)</summary><small class="choice-hint">ເພີ່ມ ຫຼື ລົບສະເພາະຕົວເລືອກ — ບໍ່ປ່ຽນງານລູກຄ້າ</small><div class="inl"><input id="preset_${id}" placeholder="ຊື່ຕົວເລືອກໃໝ່..." onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();addPreset('${id}')} "><button type="button" class="btn" onclick="addPreset('${id}')">+ ບັນທຶກ</button></div><div id="manage_${id}" class="preset-list">${manageMarkup(id,S[k])}</div></details></section>`;
 }
 function filterChoices(id){
   const i=$("#search_"+id),g=$("#"+id);if(!i||!g)return;
-  const q=i.value.trim();let matches=0;
+  const q=i.value.trim(),selected=chosenItems(id);let matches=0;
   for(const b of g.querySelectorAll(".chip")){
     const hit=choiceMatch(b.dataset.v,q);if(hit)matches++;
-    b.hidden=!!q&&!hit&&!b.classList.contains("on");
-    b.style.order=q?(hit?0:1):"";
+    b.hidden=!!q&&!hit;b.classList.toggle("on",selected.includes(b.dataset.v));b.setAttribute("aria-pressed",String(selected.includes(b.dataset.v)));
   }
-  $("#hint_"+id).textContent=q?(matches?"ພົບ "+matches+" ລາຍການ — ກົດເລືອກ ຫຼື ເພີ່ມຂໍ້ຄວາມເອງ":"ບໍ່ພົບລາຍການ — ກົດ + ເພີ່ມ ຫຼື ບັນທຶກໄດ້ເລີຍ"):"ພິມແລ້ວເລືອກລາຍການ ຫຼື ພິມເອງແລ້ວບັນທຶກ";
+  $("#hint_"+id).textContent=q?(matches?"ພົບ "+matches+" ລາຍການ — ກົດເລືອກ ຫຼື ບັນທຶກຂໍ້ຄວາມທີ່ພິມ":"ບໍ່ພົບຕົວເລືອກ — ບັນທຶກຂໍ້ຄວາມທີ່ພິມໄດ້ເລີຍ"):"ພິມແລ້ວກົດບັນທຶກໄດ້ເລີຍ — ສະເພາະງານນີ້";
 }
-function addChoice(id){
-  const i=$("#search_"+id),g=$("#"+id),v=i?.value.trim();if(!v||!g)return;
-  const all=[...g.querySelectorAll(".chip")];
-  const ex=all.find(b=>choiceNorm(b.dataset.v)===choiceNorm(v));
-  if(ex)ex.classList.add("on");else{
-    const empty=g.querySelector("span");if(empty)empty.remove();
-    g.insertAdjacentHTML("beforeend",`<button type="button" class="chip on" data-v="${esc(v)}" onclick="tg(this)">${esc(v)}</button>`);
-  }
-  i.value="";filterChoices(id);if(view==="det")dz();
+function setChosen(id,items){$("#chosen_"+id).innerHTML=chosenMarkup(id,items);filterChoices(id);if(view==="det")dz()}
+function pickPreset(id,b){const v=b.dataset.v,a=chosenItems(id),i=$("#search_"+id);if(!a.includes(v)&&i.value.trim()&&choiceMatch(v,i.value))i.value="";setChosen(id,a.includes(v)?a.filter(x=>x!==v):[...a,v])}
+function removeChosen(id,b){setChosen(id,chosenItems(id).filter(x=>x!==b.dataset.v))}
+function readChoices(id){const a=chosenItems(id),v=$("#search_"+id)?.value.trim();return v&&!a.includes(v)?[...a,v]:a}
+async function changePreset(id,v,remove){
+  const k=choiceKeys[id],g=$("#"+id);if(!k||!g||!v)return false;
+  if(view==="det")dz();
+  let list;
+  if(!await save(()=>runTransaction(fdb,async tx=>{const snap=await tx.get(SH),old=normS(snap.exists()?snap.data():{})[k];list=remove?old.filter(x=>x!==v):old.includes(v)?old:[...old,v];tx.set(SH,{[k]:list},{merge:true})})))return false;
+  S[k]=list;
+  if($("#"+id)===g){g.innerHTML=presetMarkup(id,list);$("#manage_"+id).innerHTML=manageMarkup(id,list);filterChoices(id)}
+  toast(remove?"ລົບຕົວເລືອກແລ້ວ":"ບັນທຶກຕົວເລືອກແລ້ວ");return true;
 }
-function readChoices(id){addChoice(id);return getSel(id)}
+async function addPreset(id){const i=$("#preset_"+id),v=i?.value.trim();if(!v)return;if(await changePreset(id,v,false)&&i.value.trim()===v)i.value=""}
+async function deletePreset(id,b){const v=b.dataset.v;if(confirm("ລົບຕົວເລືອກ "+v+" ? ງານເກົ່າຈະບໍ່ປ່ຽນ"))await changePreset(id,v,true)}
 function opts(list,val,ph){const all=[...list,...(val&&!list.includes(val)?[val]:[])];return`<option value="">${ph}</option>`+all.map(v=>`<option ${v===val?"selected":""}>${esc(v)}</option>`).join("")}
 const PC=[17,50,83];let pat=[],picCache={},saving=false;const P={1:{p:[],g:[]},2:{p:[],g:[]},3:{p:[],g:[]}};
 function vForm(){
@@ -469,4 +477,4 @@ async function saveQuick(id){const j=jobs.find(x=>x.id===id);if(!j)return;
   if(!ch.length){closeMd();return}
   if(await save(()=>updateDoc(J(id),{...o,log:[...(j.log||[]),{t:new Date().toISOString(),f:ch}]}))){closeMd();await syncQ({...j,...o});toast("ບັນທຶກແລ້ວ")}}
 function savePrefix(){const v=$("#s_prefix").value.trim().toUpperCase();if(!/^[A-Z]{1,6}$/.test(v)){toast("ໃຊ້ຕົວອັກສອນ A-Z 1-6 ຕົວ");return}if(v===S.prefix)return;if(confirm("ປ່ຽນຄຳນຳໜ້າເປັນ "+v+"-xxxxx ? ງານເກົ່າທັງໝົດຈະປ່ຽນຕາມ ເລກລຳດັບຄືເກົ່າ"))pushS({prefix:v})}
-Object.assign(window,{filterChoices,addChoice,moveL,markWork,stkCopyT,stkCopy,stkSave,qEdit,saveQuick,savePrefix,stkShare,showQr,saveSvc,ppSet,ppReset,closePv,pvPrint,dz,saveStep,setso,dtg,dall,xCnt,xDl,qt,qa,qac,addPics,rmPic,viewPic,padClear,askTech,setTech,mtAdd,chTech,closeMd,topL,sendLink,go,logout,stat,setq,setfs,fill,tg,saveJob,pr,chSt,saveAcct,delJob,addL,delL,saveShop,saveSt,addSt,delSt,mvSt,chPw,chEm,backup,restore});
+Object.assign(window,{filterChoices,pickPreset,removeChosen,addPreset,deletePreset,moveL,markWork,stkCopyT,stkCopy,stkSave,qEdit,saveQuick,savePrefix,stkShare,showQr,saveSvc,ppSet,ppReset,closePv,pvPrint,dz,saveStep,setso,dtg,dall,xCnt,xDl,qt,qa,qac,addPics,rmPic,viewPic,padClear,askTech,setTech,mtAdd,chTech,closeMd,topL,sendLink,go,logout,stat,setq,setfs,fill,tg,saveJob,pr,chSt,saveAcct,delJob,addL,delL,saveShop,saveSt,addSt,delSt,mvSt,chPw,chEm,backup,restore});

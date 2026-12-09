@@ -50,3 +50,6 @@ hr{border:0;border-top:1px solid var(--bd);margin:12px 0}
 @media(max-width:400px){.choice-name{flex-basis:calc(100% - 32px)}.choice-actions{padding-left:30px}}
 
 .build-tag{display:inline-block;background:#16834b;color:#fff;border-radius:5px;padding:3px 6px;font:700 10px/1.4 system-ui,sans-serif;white-space:nowrap;vertical-align:middle}.build-tag:empty{display:none}
+
+/* C: separate job text, chosen entries and reusable preset management */
+.choice-box{padding:8px 0}.choice-box>label{font-weight:700}.preset-manager{margin-top:10px;border:1px solid var(--bd);border-radius:8px;padding:8px 10px;background:#f8fafc}.preset-manager summary{cursor:pointer;color:var(--pr2);font-weight:700;font-size:13px}.preset-manager .inl input{min-width:0}.preset-manager .inl .btn{flex:none;white-space:nowrap}.preset-list{max-height:240px;overflow:auto;margin-top:6px}.preset-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--bd)}.preset-row span{min-width:0;overflow-wrap:anywhere}.preset-row .btn{padding:4px 9px;flex:none}nav>.build-tag{flex:none}
