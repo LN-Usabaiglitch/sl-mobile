@@ -41,3 +41,12 @@ hr{border:0;border-top:1px solid var(--bd);margin:12px 0}
 .ph{position:relative}.ph img{width:96px;height:96px;object-fit:cover;border-radius:10px;border:1px solid var(--bd);cursor:pointer;display:block}
 .ph b{position:absolute;top:-7px;right:-7px;background:#c0392b;color:#fff;border-radius:50%;width:22px;height:22px;text-align:center;line-height:22px;cursor:pointer}
 .stat.on{outline:3px solid #1d4aa3;background:#eef3fc}
+/* Searchable repair lists and mobile-friendly ordering */
+.choice-search{margin:5px 0 8px}.choice-search .inl input{min-width:0}.choice-search .btn{flex:none;white-space:nowrap}
+.choice-hint{display:block;color:var(--mu);font-size:12px;margin:4px 0 7px}
+.chip[hidden]{display:none!important}.chip{max-width:100%;overflow-wrap:anywhere}
+.choice-order{display:grid;gap:5px;margin-top:8px}.choice-order-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid var(--bd)}
+.choice-index{flex:none;min-width:24px;color:var(--mu);font-weight:700;text-align:center}.choice-name{flex:1;min-width:80px;overflow-wrap:anywhere}.choice-actions{display:flex;flex:none;gap:4px;margin-left:auto}.choice-actions .btn{padding:5px 9px;min-width:32px}.btn:disabled{opacity:.45;cursor:default}
+@media(max-width:400px){.choice-name{flex-basis:calc(100% - 32px)}.choice-actions{padding-left:30px}}
+
+.build-tag{display:inline-block;background:#16834b;color:#fff;border-radius:5px;padding:3px 6px;font:700 10px/1.4 system-ui,sans-serif;white-space:nowrap;vertical-align:middle}.build-tag:empty{display:none}

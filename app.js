@@ -26,7 +26,7 @@ const DEF={name:"SL-Mobile",phone:"020 5655 8855",fb:"SL-mobile",addr:"",email:"
 function normS(d){const s={...DEF,...d},seen=new Set();s.prefix=/^[A-Za-z]{1,6}$/.test(s.prefix||"")?s.prefix.toUpperCase():"SL";s.colors=(s.colors&&s.colors.length?s.colors:DEFCOLORS);s.statuses=(s.statuses||DS).map(x=>({n:tn(x.n),c:x.c,r:x.r!==undefined?+x.r:(x.d?1:dr(tn(x.n)))})).filter(x=>!seen.has(x.n)&&seen.add(x.n));return s}
 const LBL={code:"ເລກງານ",pattern:"ລວດລາຍ",phone:"ເບີໂທ",cname:"ຊື່",addr:"ທີ່ຢູ່",cnote:"ໝາຍເຫດລູກຄ້າ",brand:"ຍີ່ຫໍ້",model:"ລຸ້ນ",color:"ສີ",lock:"ລະຫັດປົດລັອກ",issues:"ອາການ/ບໍລິການ",conds:"ສະພາບເຄື່ອງ",by:"ຜູ້ຮັບ",note:"ໝາຍເຫດ"};
 
-let rawJobs=[],loaded=false,dirty=false,dsel=new Set(),so="sink",jobs=[],S=normS({}),view="jobs",cur=null,q="",fs="",unsubs=[];
+let rawJobs=[],loaded=false,dirty=false,workDirty=false,dsel=new Set(),so="sink",jobs=[],S=normS({}),view="jobs",cur=null,q="",fs="",unsubs=[];
 const $=s=>document.querySelector(s),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fd=d=>{const x=new Date(d);return isNaN(x)?"":x.toLocaleDateString("en-GB")},ft=d=>{const x=new Date(d);return isNaN(x)?"":x.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})};
 const sc=n=>(S.statuses.find(s=>s.n===n)||{c:"#7a8394"}).c,bd=n=>`<span class="badge" style="background:${sc(n)}">${esc(n)}</span>`;
@@ -56,6 +56,7 @@ function qerr(e,pre){if(e.code==="resource-exhausted")quota();else toast(pre+(e.
 $("#lf").onsubmit=async e=>{e.preventDefault();$("#lerr").textContent="";try{await signInWithEmailAndPassword(auth,$("#le").value.trim(),$("#lp").value)}catch(x){$("#lerr").textContent="ອີເມວ ຫຼື ລະຫັດຜ່ານບໍ່ຖືກຕ້ອງ"}};
 onAuthStateChanged(auth,u=>{
   const bt=document.getElementById("boot");if(bt)bt.style.display="none";
+  const buildTag=document.getElementById("login-build");if(buildTag)buildTag.textContent="NEW 09.12.2026 B";
   unsubs.forEach(f=>f());unsubs=[];
   if(!u){$("#app").style.display="none";$("#login").style.display="flex";return}
   $("#login").style.display="none";$("#app").style.display="flex";
@@ -64,14 +65,14 @@ onAuthStateChanged(auth,u=>{
 });
 function navDraw(){
   const it=[["jobs","📱 ງານທັງໝົດ"],["dash","📊 ພາບລວມ"],["xls","📥 Excel"],["set","⚙️ ຕັ້ງຄ່າ"]],on=(view==="form"||view==="det")?"jobs":view;
-  $("#nav").innerHTML="<h1>"+esc(S.name)+"</h1>"+it.map(i=>`<button class="${on===i[0]?"on":""}" onclick="go('${i[0]}')">${i[1]}</button>`).join("")+`<span class="sp"></span><button onclick="logout()">🚪 ອອກ</button>`;
+  $("#nav").innerHTML="<h1>"+esc(S.name)+" <small class=\"build-tag\">NEW 09.12.2026 B</small></h1>"+it.map(i=>`<button class="${on===i[0]?"on":""}" onclick="go('${i[0]}')">${i[1]}</button>`).join("")+`<span class="sp"></span><button onclick="logout()">🚪 ອອກ</button>`;
 }
-function draw(){navDraw();({dash:vDash,jobs:vJobs,form:vForm,det:vDet,set:vSet,xls:vXls})[view]()}
+function draw(){const draft=view==="det"&&workDirty&&$("#ns")&&$("#tc")?[$("#ns").value,$("#tc").value]:null;navDraw();({dash:vDash,jobs:vJobs,form:vForm,det:vDet,set:vSet,xls:vXls})[view]();if(draft&&$("#ns")&&$("#tc")){for(const [id,v] of [["ns",draft[0]],["tc",draft[1]]]){const el=$("#"+id);if(![...el.options].some(o=>o.value===v))el.add(new Option(v,v));el.value=v}}}
 function refresh(){
   navDraw();
   if(view==="form")return;
   if(view==="xls"){xCnt();return}
-  if(view==="det"&&dirty)return;
+  if(view==="det"&&(dirty||workDirty))return;
   if(view==="jobs"&&$("#tb")){rows();return}
   const a=document.activeElement;
   if(view==="det"&&a&&$("#m").contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;
@@ -79,7 +80,7 @@ function refresh(){
 }
 const numOf=j=>parseInt((j.code||"").replace(/\D/g,""))||0;
 function build(){jobs=rawJobs.map(r=>{const x={...r};x.status=tn(x.status);const n=numOf(r);if(n)x.code=S.prefix+"-"+String(n).padStart(5,"0");return x}).sort((a,b)=>numOf(b)-numOf(a))}
-const go=(v,id)=>{dirty=false;view=v;cur=id||null;draw();scrollTo(0,0)};
+const go=(v,id)=>{dirty=false;workDirty=false;view=v;cur=id||null;draw();scrollTo(0,0)};
 const logout=()=>signOut(auth);
 const stat=s=>{fs=s;q="";go("jobs")};
 
@@ -119,8 +120,38 @@ function chips(id,list,sel,multi,col){
   const all=[...list,...sel.filter(v=>!list.includes(v))];
   return`<div class="chips" id="${id}" data-m="${multi?1:0}">${all.map(v=>`<button type="button" class="chip${col?" sw":""}${sel.includes(v)?" on":""}" data-v="${esc(v)}" onclick="tg(this)">${col?`<i style="background:${esc((S.colors.find(c=>c.n===v)||{c:"#ccc"}).c)}"></i>`:""}${esc(v)}</button>`).join("")||'<span style="color:var(--mu);font-size:13px">ຍັງບໍ່ມີ — ກົດ ＋ ເພື່ອເພີ່ມ</span>'}</div>`}
 const pl=(k,t)=>`<label>${t} <a class="pl" onclick="qt('${k}')">＋</a></label><div class="inl qr" id="qr_${k}" style="display:none"><input id="qa_${k}" placeholder="ຊື່ໃໝ່..." onkeydown="if(event.key==='Enter'){event.preventDefault();qa('${k}')}"><button type="button" class="btn" onclick="qa('${k}')">ເພີ່ມ</button></div>`;
-function tg(b){const p=b.parentElement;if(p.dataset.m==="1")b.classList.toggle("on");else{const was=b.classList.contains("on");p.querySelectorAll(".chip").forEach(x=>x.classList.remove("on"));if(!was)b.classList.add("on")}}
+function tg(b){const p=b.parentElement;if(p.dataset.m==="1")b.classList.toggle("on");else{const was=b.classList.contains("on");p.querySelectorAll(".chip").forEach(x=>x.classList.remove("on"));if(!was)b.classList.add("on")}
+  const i=$("#search_"+p.id);if(i){if(i.value.trim()&&choiceMatch(b.dataset.v,i.value))i.value="";filterChoices(p.id)}
+}
 const getSel=id=>[...document.querySelectorAll("#"+id+" .chip.on")].map(b=>b.dataset.v);
+// Searchable multi-select: keep selected items visible and preserve configured order.
+const choiceKeys={g_issues:"issues",g_conds:"conds",g_s2:"foundL",g_s3:"afterL"};
+const choiceNorm=v=>String(v||"").normalize("NFKC").toLowerCase().replace(/[\s\p{P}]+/gu,"");
+function choiceMatch(v,q){const a=choiceNorm(v),b=choiceNorm(q);return !b||a.includes(b)}
+function choiceBox(id,k,title,sel){
+  return `${pl(k,title)}<div class="choice-search"><div class="inl"><input id="search_${id}" type="text" autocomplete="off" placeholder="ພິມຄົ້ນຫາ ຫຼື ພິມລາຍການໃໝ່..." aria-label="${esc(title)}" oninput="filterChoices('${id}')" onkeydown="if(event.key==='Enter'&&!event.isComposing){event.preventDefault();addChoice('${id}')}"><button type="button" class="btn g" onclick="addChoice('${id}')">+ ເພີ່ມ</button></div><small class="choice-hint" id="hint_${id}" aria-live="polite">ພິມແລ້ວເລືອກລາຍການ ຫຼື ພິມເອງແລ້ວບັນທຶກ</small></div>${chips(id,S[k],sel,true)}`;
+}
+function filterChoices(id){
+  const i=$("#search_"+id),g=$("#"+id);if(!i||!g)return;
+  const q=i.value.trim();let matches=0;
+  for(const b of g.querySelectorAll(".chip")){
+    const hit=choiceMatch(b.dataset.v,q);if(hit)matches++;
+    b.hidden=!!q&&!hit&&!b.classList.contains("on");
+    b.style.order=q?(hit?0:1):"";
+  }
+  $("#hint_"+id).textContent=q?(matches?"ພົບ "+matches+" ລາຍການ — ກົດເລືອກ ຫຼື ເພີ່ມຂໍ້ຄວາມເອງ":"ບໍ່ພົບລາຍການ — ກົດ + ເພີ່ມ ຫຼື ບັນທຶກໄດ້ເລີຍ"):"ພິມແລ້ວເລືອກລາຍການ ຫຼື ພິມເອງແລ້ວບັນທຶກ";
+}
+function addChoice(id){
+  const i=$("#search_"+id),g=$("#"+id),v=i?.value.trim();if(!v||!g)return;
+  const all=[...g.querySelectorAll(".chip")];
+  const ex=all.find(b=>choiceNorm(b.dataset.v)===choiceNorm(v));
+  if(ex)ex.classList.add("on");else{
+    const empty=g.querySelector("span");if(empty)empty.remove();
+    g.insertAdjacentHTML("beforeend",`<button type="button" class="chip on" data-v="${esc(v)}" onclick="tg(this)">${esc(v)}</button>`);
+  }
+  i.value="";filterChoices(id);if(view==="det")dz();
+}
+function readChoices(id){addChoice(id);return getSel(id)}
 function opts(list,val,ph){const all=[...list,...(val&&!list.includes(val)?[val]:[])];return`<option value="">${ph}</option>`+all.map(v=>`<option ${v===val?"selected":""}>${esc(v)}</option>`).join("")}
 const PC=[17,50,83];let pat=[],picCache={},saving=false;const P={1:{p:[],g:[]},2:{p:[],g:[]},3:{p:[],g:[]}};
 function vForm(){
@@ -137,8 +168,8 @@ function vForm(){
 <label>ສີ <a class="pl" onclick="qt('colors')">＋</a></label><div class="inl qr" id="qr_colors" style="display:none"><input type="color" id="qa_cc" value="#808080" style="max-width:60px;padding:2px"><input id="qa_colors" placeholder="ຊື່ສີ ເຊັ່ນ ຂຽວ" onkeydown="if(event.key==='Enter'){event.preventDefault();qac()}"><button type="button" class="btn" onclick="qac()">ເພີ່ມ</button></div>${chips("g_color",S.colors.map(c=>c.n),j.color?[j.color]:[],false,true)}
 <label>ລະຫັດປົດລັອກໜ້າຈໍ (ຕົວເລກ / ຕົວອັກສອນ)</label><input id="f_lock" value="${v("lock")}">
 <label>ຫຼື ລວດລາຍປົດລັອກ (ແຕ້ມໃສ່ກະດານນີ້)</label><div class="row" style="align-items:flex-end;flex-wrap:nowrap"><svg id="pad" viewBox="0 0 100 100" style="width:170px;height:170px;flex:none;min-width:0;touch-action:none;background:#f3f5f9;border:1px solid var(--bd);border-radius:12px"></svg><button type="button" class="btn g" style="flex:none" onclick="padClear()">ລ້າງ</button></div>
-${pl("issues","ອາການເສຍ / ງານທີ່ໃຫ້ເຮັດ * (ເລືອກໄດ້ຫຼາຍອັນ)")}${chips("g_issues",S.issues,is,true)}
-${pl("conds","ສະພາບເຄື່ອງກ່ອນຮັບ")}${chips("g_conds",S.conds,cs,true)}
+${choiceBox("g_issues","issues","ອາການເສຍ / ງານທີ່ໃຫ້ເຮັດ * (ເລືອກໄດ້ຫຼາຍອັນ)",is)}
+${choiceBox("g_conds","conds","ສະພາບເຄື່ອງກ່ອນຮັບ",cs)}
 <hr><div class="two"><div>${pl("staff","ຜູ້ຮັບເຄື່ອງ")}<select id="f_by">${opts(S.staff,by,S.staff.length?"— ເລືອກ —":"(ກົດ ＋ ເພື່ອເພີ່ມຊື່)")}</select></div><div><label>ສະຖານະ</label><select id="f_status">${S.statuses.map(s=>`<option ${st===s.n?"selected":""}>${esc(s.n)}</option>`).join("")}</select></div></div>
 <label>ໝາຍເຫດເພີ່ມເຕີມ</label><textarea id="f_note">${v("note")}</textarea>
 <hr><b>ຮູບສະພາບເຄື່ອງ (ຂັ້ນຕອນສຸດທ້າຍ)</b><div class="row" style="margin-top:6px"><button type="button" class="btn g" onclick="document.getElementById('cam').click()">📷 ຖ່າຍຮູບ</button><button type="button" class="btn g" onclick="document.getElementById('gal').click()">🖼 ເລືອກຮູບຈາກເຄື່ອງ</button></div>
@@ -171,14 +202,14 @@ async function savePics(id,st=1){const o=P[st];for(const g of o.g)await deleteDo
 const dz=()=>{dirty=true};
 function stepCard(j,n){const k=n===2?"foundL":"afterL",t=n===2?"ອັບເດດຫຼັງແກະເຄື່ອງ":"ສະພາບຫຼັງສ້ອມສຳເລັດ",d=j["step"+n]||{items:[],note:""};
   return`<div class="card"><b>ຂັ້ນຕອນ ${n}: ${t}</b> <small style="color:var(--mu)">${d.t?"(ບັນທຶກ "+fd(d.t)+" "+ft(d.t)+")":"(ບໍ່ບັງຄັບ)"}</small>
-${pl(k,"ຕິກລາຍການ")}${chips("g_s"+n,S[k],d.items||[],true)}
+${choiceBox("g_s"+n,k,"ຕິກລາຍການ",d.items||[])}
 <label>ໝາຍເຫດ (ລູກຄ້າເຫັນຂໍ້ຄວາມນີ້ໃນໜ້າສະຖານະ)</label><textarea id="sn${n}">${esc(d.note||"")}</textarea>
 <label>ຮູບ</label><div class="row"><button type="button" class="btn g" onclick="document.getElementById('cam${n}').click()">📷 ຖ່າຍຮູບ</button><button type="button" class="btn g" onclick="document.getElementById('gal${n}').click()">🖼 ເລືອກຮູບ</button></div>
 <input type="file" id="cam${n}" accept="image/*" capture="environment" style="display:none" onchange="addPics(this.files,${n});this.value=''"><input type="file" id="gal${n}" accept="image/*" multiple style="display:none" onchange="addPics(this.files,${n});this.value=''">
 <div class="chips" id="pics${n}" style="gap:8px;margin-top:8px"></div>
 <button class="btn" style="margin-top:10px" onclick="saveStep('${j.id}',${n})">ບັນທຶກຂັ້ນຕອນ ${n}</button></div>`}
 async function saveStep(id,n){const j=jobs.find(x=>x.id===id);if(!j)return;
-  const st={items:getSel("g_s"+n),note:$("#sn"+n).value.trim(),t:new Date().toISOString()};
+  const st={items:readChoices("g_s"+n),note:$("#sn"+n).value.trim(),t:new Date().toISOString()};
   if(await save(async()=>{await updateDoc(J(id),{["step"+n]:st,log:[...(j.log||[]),{t:st.t,f:["ຂັ້ນຕອນ "+n]}]});await savePics(id,n)})){await syncQ({...j,["step"+n]:st});dirty=false;toast("ບັນທຶກຂັ້ນຕອນ "+n+" ແລ້ວ");if(view==="det"&&cur===id)draw()}}
 // เพิ่มรายการในหน้ารับเครื่อง
 const QA={foundL:["chip","g_s2"],afterL:["chip","g_s3"],brands:["sel","f_brand"],staff:["sel","f_by"],issues:["chip","g_issues"],conds:["chip","g_conds"]};
@@ -189,6 +220,7 @@ async function qa(k){
   i.value="";const[t,id]=QA[k],el=$("#"+id);
   if(t==="sel"){if(![...el.options].some(o=>o.value===v))el.add(new Option(v,v));el.value=v}
   else{const ex=[...el.querySelectorAll(".chip")].find(b=>b.dataset.v===v);if(ex)ex.classList.add("on");else{const h=el.querySelector("span");if(h)h.remove();el.insertAdjacentHTML("beforeend",`<button type="button" class="chip on" data-v="${esc(v)}" onclick="tg(this)">${esc(v)}</button>`)}}
+  if($("#search_"+id)){ $("#search_"+id).value="";filterChoices(id)}
 }
 async function qac(){const n=$("#qa_colors").value.trim(),c=$("#qa_cc").value;if(!n)return;
   if(!S.colors.some(x=>x.n===n)){const a=[...S.colors,{n,c}];if(!await save(()=>setDoc(SH,{...S,colors:a})))return;if(!S.colors.some(x=>x.n===n))S.colors=a}
@@ -199,7 +231,7 @@ async function saveJob(){
   if(saving)return;
   const o={};["phone","cname","addr","cnote","brand","model","lock","by","status","note"].forEach(k=>o[k]=$("#f_"+k).value.trim());
   o.phone=o.phone.replace(/\D/g,"");o.color=getSel("g_color")[0]||"";
-  o.issues=getSel("g_issues");o.issue=o.issues.join(", ");o.conds=getSel("g_conds");o.cond=o.conds.join(", ");o.pattern=[...pat];
+  o.issues=readChoices("g_issues");o.issue=o.issues.join(", ");o.conds=readChoices("g_conds");o.cond=o.conds.join(", ");o.pattern=[...pat];
   if(!o.phone||!o.cname||!o.issues.length){toast("ກະລຸນາໃສ່ເບີໂທ, ຊື່ ແລະ ເລືອກອາການເສຍ");return}
   const n=parseInt($("#f_code").value,10);if(!n||n<1){toast("ກະລຸນາໃສ່ເລກງານ");return}
   o.code=S.prefix+"-"+String(n).padStart(5,"0");
@@ -228,19 +260,21 @@ async function mtAdd(id){const i=$("#mt_n"),v=i.value.trim();if(!v)return;if(!S.
 const chTech=id=>setTech(id,$("#tc").value);
 // ---- รายละเอียดงาน ----
 const doneDate=j=>{const h=[...(j.hist||[])].reverse().find(x=>DONE.includes(tn(x.s)));return h?h.t:""};
+const workHistory=j=>[...(j.hist||[]).map(h=>[h.t,"ສະຖານະ → "+tn(h.s)]),...(j.log||[]).map(l=>[l.t,"ແກ້ໄຂ: "+l.f.join(", ")])].sort((a,b)=>b[0].localeCompare(a[0])).map(h=>`${fd(h[0])} ${ft(h[0])} — ${esc(h[1])}`).join("<br>");
 function vDet(){
   const j=jobs.find(x=>x.id===cur);if(!j){$("#m").innerHTML="ກຳລັງໂຫຼດ… <button class='btn g' onclick=\"go('jobs')\">ກັບ</button>";return}
   const L=(a,b)=>b?`<div><label>${a}</label>${esc(b)}</div>`:"",a0=(j.acct||[])[0]||{};
   const is=(j.issues&&j.issues.length?j.issues:[j.issue]).filter(Boolean).join(", "),cs=(j.conds&&j.conds.length?j.conds:[j.cond]).filter(Boolean).join(", ");
   const u=a0.u||"",dm=DOM.find(d=>u.toLowerCase().endsWith(d)),un=dm?u.slice(0,-dm.length):u,dsel=dm||(u?"":DOM[0]);
   $("#m").innerHTML=`<div class="row" style="margin-bottom:10px"><button class="btn g" onclick="go('jobs')">← ກັບ</button><button class="btn g" onclick="go('form','${j.id}')">ແກ້ໄຂທັງໝົດ</button><button class="btn r" onclick="delJob('${j.id}')">ລົບ</button></div>
-<div class="card hd"><div class="row"><div style="flex:3"><div class="big1">${esc(j.code)}</div><div class="cn">${esc(j.cname)}</div><div>📞 ${esc(j.phone)}</div>${j.tech?`<div>🔧 ຊ່າງ: <b>${esc(j.tech)}</b></div>`:""}</div><div style="flex:none;text-align:right">${bd(j.status)}<br><button class="btn" style="margin-top:8px" onclick="qEdit('${j.id}')">✏️ ແກ້ໄຂ</button></div></div></div>
+<div class="card hd"><div class="row"><div style="flex:3"><div class="big1">${esc(j.code)}</div><div class="cn">${esc(j.cname)}</div><div>📞 ${esc(j.phone)}</div><div id="work_header_tech">${j.tech?`🔧 ຊ່າງ: <b>${esc(j.tech)}</b>`:""}</div></div><div style="flex:none;text-align:right"><span id="work_header_status">${bd(j.status)}</span><br><button class="btn" style="margin-top:8px" onclick="qEdit('${j.id}')">✏️ ແກ້ໄຂ</button></div></div></div>
 <div class="card"><div class="two">${L("ຍີ່ຫໍ້ / ລຸ້ນ / ສີ",[j.brand,j.model,j.color].filter(Boolean).join(" "))}${j.lock||(j.pattern&&j.pattern.length)?`<div><label>ລະຫັດປົດລັອກ</label>${esc(j.lock||"")}${j.pattern&&j.pattern.length?`<div>${patSvg(j.pattern,110,true)}</div>`:""}</div>`:""}${L("ອາການ / ບໍລິການ",is)}${L("ສະພາບເຄື່ອງ",cs)}${L("ວັນທີ / ເວລາຮັບ",fd(j.date)+" "+ft(j.date))}${L("ຜູ້ຮັບເຄື່ອງ",j.by)}${L("ທີ່ຢູ່",j.addr)}${L("ໝາຍເຫດລູກຄ້າ",j.cnote)}${L("ໝາຍເຫດ",j.note)}${L("IMEI",j.imei)}</div></div>
-<div id="svc" oninput="dz()" onclick="dz()"><div class="card"><b>ບໍລິການ / ອາການ</b> <small style="color:var(--mu)">ເພີ່ມພາຍຫຼັງໄດ້ ຖ້າລູກຄ້າຕັດສິນໃຈເພີ່ມ</small>${pl("issues","ເລືອກບໍລິການ")}${chips("g_issues",S.issues,j.issues||(j.issue?[j.issue]:[]),true)}<button class="btn" style="margin-top:10px" onclick="saveSvc('${j.id}')">ບັນທຶກບໍລິການ</button></div></div>
+<div id="svc" oninput="dz()" onclick="dz()"><div class="card"><b>ບໍລິການ / ອາການ</b> <small style="color:var(--mu)">ເພີ່ມພາຍຫຼັງໄດ້ ຖ້າລູກຄ້າຕັດສິນໃຈເພີ່ມ</small>${choiceBox("g_issues","issues","ເລືອກບໍລິການ",j.issues||(j.issue?[j.issue]:[]))}<button class="btn" style="margin-top:10px" onclick="saveSvc('${j.id}')">ບັນທຶກບໍລິການ</button></div></div>
 <div class="card" id="phc" style="display:none"><b>ຮູບກ່ອນຮັບ (ຂັ້ນຕອນ 1)</b><div class="chips" id="phl" style="gap:8px;margin-top:6px"></div></div>
-<div class="card"><b>ປ່ຽນສະຖານະ</b><div class="row"><select id="ns">${S.statuses.map(s=>`<option ${s.n===j.status?"selected":""}>${esc(s.n)}</option>`).join("")}</select><button class="btn" onclick="chSt('${j.id}')">ອັບເດດ</button></div>
-<label>ຊ່າງຜູ້ເຮັດ</label><div class="row"><select id="tc">${opts(S.staff,j.tech||"","— ບໍ່ມີ —")}</select><button class="btn g" onclick="chTech('${j.id}')">ມອບໝາຍ</button></div>
-<div style="margin-top:8px;color:#667085;font-size:13px">${[...(j.hist||[]).map(h=>[h.t,"ສະຖານະ → "+tn(h.s)]),...(j.log||[]).map(l=>[l.t,"ແກ້ໄຂ: "+l.f.join(", ")])].sort((a,b)=>b[0].localeCompare(a[0])).map(h=>`${fd(h[0])} ${ft(h[0])} — ${esc(h[1])}`).join("<br>")}</div></div>
+<div class="card"><b>ປ່ຽນສະຖານະ / ມອບໝາຍຊ່າງ</b><div class="two"><div><label for="ns">ສະຖານະ</label><select id="ns" onchange="markWork()">${opts(S.statuses.map(s=>s.n),j.status,"— ເລືອກ —")}</select></div>
+<div><label for="tc">ຊ່າງຜູ້ເຮັດ</label><select id="tc" onchange="markWork()">${opts(S.staff,j.tech||"","— ບໍ່ມອບໝາຍ —")}</select></div></div>
+<button class="btn" id="work_save" style="width:100%;margin-top:10px" onclick="chSt('${j.id}')">ອັບເດດສະຖານະ / ຊ່າງ</button>
+<div id="work_history" style="margin-top:8px;color:#667085;font-size:13px">${workHistory(j)}</div></div>
 <div id="stp" oninput="dz()" onclick="dz()">${stepCard(j,2)}${stepCard(j,3)}</div>
 <div class="card"><b>ສົ່ງສະຖານະໃຫ້ລູກຄ້າ</b><div class="row" style="margin-top:8px"><button class="btn g" onclick="showQr('${j.id}')">📱 ສະແດງ QR</button><button class="btn g" onclick="sendLink('${j.id}','copy')">ສຳເນົາຂໍ້ຄວາມ + ລິ້ງ</button><button class="btn" style="background:#128c4a" onclick="sendLink('${j.id}','wa')">ສົ່ງທາງ WhatsApp</button></div></div>
 <div class="card"><b>ພິມເອກະສານ</b><div class="row" style="margin-top:8px"><button class="btn g" onclick="pr('stk','${j.id}')">1. ສະຕິກເກີ (30x40)</button><button class="btn g" onclick="pr('rec','${j.id}')">2. ໃບຮັບເຄື່ອງ</button><button class="btn g" onclick="pr('acc','${j.id}')">3. ຂໍ້ມູນລູກຄ້າ / ລະຫັດອີເມວ</button></div></div>
@@ -310,7 +344,7 @@ async function showQr(id){const j=jobs.find(x=>x.id===id),t=await syncQ(j);if(!t
   try{const q=qrcode(0,"M");q.addData(url);q.make();svg=q.createSvgTag({cellSize:6,margin:2,scalable:true}).replace("<svg ",'<svg style="width:100%;height:100%" ')}catch(e){}
   const m=document.createElement("div");m.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:25;display:flex;align-items:center;justify-content:center;padding:14px";m.onclick=e=>{if(e.target===m)m.remove()};
   m.innerHTML=`<div class="card" style="width:min(340px,100%);text-align:center;margin:0"><b>QR ຕິດຕາມເຄື່ອງຂອງທ່ານ</b><div style="width:250px;height:250px;margin:10px auto;background:#fff">${svg}</div><div style="font-size:11px;word-break:break-all;color:var(--mu)">${esc(url)}</div><div class="row" style="margin-top:10px"><button class="btn g" onclick="navigator.clipboard&&navigator.clipboard.writeText('${url}').then(()=>toast('ສຳເນົາລິ້ງແລ້ວ'))">ສຳເນົາລິ້ງ</button><button class="btn" onclick="this.closest('.card').parentElement.remove()">ປິດ</button></div></div>`;document.body.appendChild(m)}
-async function saveSvc(id){const j=jobs.find(x=>x.id===id);if(!j)return;const items=getSel("g_issues");if(!items.length){toast("ເລືອກຢ່າງໜ້ອຍ 1 ບໍລິການ");return}
+async function saveSvc(id){const j=jobs.find(x=>x.id===id);if(!j)return;const items=readChoices("g_issues");if(!items.length){toast("ເລືອກຢ່າງໜ້ອຍ 1 ບໍລິການ");return}
   const t=new Date().toISOString();
   if(await save(()=>updateDoc(J(id),{issues:items,issue:items.join(", "),log:[...(j.log||[]),{t,f:["ບໍລິການ: "+items.join(", ")]}]}))){await syncQ({...j,issues:items,issue:items.join(", ")});dirty=false;toast("ບັນທຶກບໍລິການແລ້ວ");if(view==="det"&&cur===id)draw()}}
 async function sendLink(id,mode){
@@ -319,7 +353,34 @@ async function sendLink(id,mode){
   if(mode==="wa"){let n=String(j.phone||"").replace(/\D/g,"").replace(/^0+/,"");if(!n.startsWith("856")){if(n.length===8)n="20"+n;n="856"+n}open("https://wa.me/"+n+"?text="+encodeURIComponent(msg),"_blank")}
   else{try{await navigator.clipboard.writeText(msg);toast("ສຳເນົາແລ້ວ ນຳໄປວາງສົ່ງລູກຄ້າໄດ້ເລີຍ")}catch(e){prompt("ສຳເນົາຂໍ້ຄວາມນີ້:",msg)}}
 }
-async function chSt(id){const j=jobs.find(x=>x.id===id),s=$("#ns").value;if(s===j.status)return;const hist=[...(j.hist||[]),{s,t:new Date().toISOString()}];if(await save(()=>updateDoc(J(id),{status:s,hist}))){await syncQ({...j,status:s,hist});toast("ປ່ຽນສະຖານະແລ້ວ")}}
+const markWork=()=>{workDirty=true};
+function workPatch(j,s,tech,t){
+  const p={};
+  if(s!==j.status){p.status=s;p.hist=[...(j.hist||[]),{s,t}]}
+  if(tech!==(j.tech||"")){p.tech=tech;p.log=[...(j.log||[]),{t,f:[tech?"ມອບໃຫ້ "+tech:"ຍົກເລີກການມອບໝາຍ"]}]}
+  return p;
+}
+async function chSt(id){
+  const j=jobs.find(x=>x.id===id),ns=$("#ns"),tc=$("#tc"),bt=$("#work_save");if(!j||!ns||!tc||!bt||bt.disabled)return;
+  const s=ns.value,tech=tc.value;if(!s){toast("ກະລຸນາເລືອກສະຖານະ");return}
+  const patch=workPatch(j,s,tech,new Date().toISOString());
+  if(!Object.keys(patch).length){workDirty=false;toast("ບໍ່ມີການປ່ຽນແປງ");return}
+  workDirty=true;ns.disabled=tc.disabled=bt.disabled=true;
+  try{
+    if(!await save(()=>updateDoc(J(id),patch)))return;
+    const updated={...j,...patch};
+    let publicError=false;if("status" in patch){try{await syncPub(updated)}catch(e){publicError=true}}
+    if(view==="det"&&cur===id){
+      workDirty=false;
+      // Update the saved display without erasing unsaved service/step inputs.
+      const header=$("#work_header_status"),technician=$("#work_header_tech"),history=$("#work_history");
+      if(header)header.innerHTML=bd(updated.status);
+      if(technician)technician.innerHTML=updated.tech?`🔧 ຊ່າງ: <b>${esc(updated.tech)}</b>`:"";
+      if(history)history.innerHTML=workHistory(updated);
+    }
+    toast(publicError?"ບັນທຶກງານແລ້ວ ແຕ່ໜ້າສະຖານະລູກຄ້າອັບເດດບໍ່ໄດ້":"ອັບເດດສະຖານະ / ຊ່າງແລ້ວ");
+  }finally{ns.disabled=tc.disabled=bt.disabled=false}
+}
 async function saveAcct(id){if(await save(()=>updateDoc(J(id),{acct:[{u:em(),d:new Date().toISOString()}]})))toast("ບັນທຶກແລ້ວ")}
 async function delJob(id){const j=jobs.find(x=>x.id===id);if(confirm("ລົບງານນີ້ຖາວອນ?")&&await save(async()=>{try{const ps=await getDocs(collection(fdb,"jobs",id,"photos"));for(const d of ps.docs)await deleteDoc(d.ref)}catch(e){}await deleteDoc(J(id));if(j&&j.pub)await deleteDoc(doc(fdb,"public",j.pub))}))go("jobs")}
 
@@ -366,7 +427,12 @@ function xDl(){
 
 // ---- ຕັ້ງຄ່າ ----
 function lst(key,title,col){const lab=v=>typeof v==="string"?v:v.n;
+  if(Object.values(choiceKeys).includes(key))return orderedList(key,title);
   return`<div class="card"><b>${title}</b><div class="chips">${S[key].map((v,i)=>`<span class="chip x">${col?`<i style="background:${esc(v.c)}"></i>`:""}${esc(lab(v))} <b onclick="topL('${key}',${i})" style="color:#1d4aa3" title="ຍ້າຍຂຶ້ນເທິງສຸດ">⬆</b><b onclick="delL('${key}',${i})">×</b></span>`).join("")||'<span style="color:var(--mu)">ຍັງບໍ່ມີ</span>'}</div><div class="inl" style="margin-top:8px">${col?`<input type="color" id="n_${key}_c" value="#808080" style="max-width:60px;padding:2px">`:""}<input id="n_${key}" placeholder="ເພີ່ມລາຍການໃໝ່..." onkeydown="if(event.key==='Enter')addL('${key}')"><button class="btn" onclick="addL('${key}')">+ ເພີ່ມ</button></div></div>`}
+function orderedList(k,title){
+  const a=S[k];return `<div class="card"><b>${title}</b><small class="choice-hint">ລຳດັບ 1 ຈະສະແດງກ່ອນ — ກົດລູກສອນເພື່ອຈັດລຳດັບ</small><div class="choice-order">${a.map((v,i)=>`<div class="choice-order-row"><span class="choice-index">${i+1}</span><span class="choice-name">${esc(v)}</span><div class="choice-actions"><button class="btn g" title="ຂຶ້ນເທິງສຸດ" aria-label="ຂຶ້ນເທິງສຸດ" ${i===0?"disabled":""} onclick="moveL('${k}',${i},0)">⇈</button><button class="btn g" aria-label="ຂຶ້ນ" ${i===0?"disabled":""} onclick="moveL('${k}',${i},${i-1})">↑</button><button class="btn g" aria-label="ລົງ" ${i===a.length-1?"disabled":""} onclick="moveL('${k}',${i},${i+1})">↓</button><button class="btn g" title="ລົງລຸ່ມສຸດ" aria-label="ລົງລຸ່ມສຸດ" ${i===a.length-1?"disabled":""} onclick="moveL('${k}',${i},${a.length-1})">⇊</button><button class="btn r" aria-label="ລົບ" onclick="delL('${k}',${i})">×</button></div></div>`).join("")||'<small>ຍັງບໍ່ມີ</small>'}</div><div class="inl" style="margin-top:8px"><input id="n_${k}" placeholder="ເພີ່ມລາຍການໃໝ່..." onkeydown="if(event.key==='Enter')addL('${k}')"><button class="btn" onclick="addL('${k}')">+ ເພີ່ມ</button></div></div>`;
+}
+function moveL(k,i,to){const a=[...S[k]];if(i<0||i>=a.length||to<0||to>=a.length||i===to)return;const [v]=a.splice(i,1);a.splice(to,0,v);return pushS({[k]:a})}
 function vSet(){
   $("#m").innerHTML=`<h2>ຕັ້ງຄ່າ</h2><div class="card"><b>ຄຳນຳໜ້າລະຫັດງານ</b><div class="inl" style="margin-top:6px"><input id="s_prefix" value="${esc(S.prefix)}" maxlength="6" oninput="this.value=this.value.replace(/[^A-Za-z]/g,'').toUpperCase();document.getElementById('pf_pv').textContent=(this.value||'..')+'-00001'"><button class="btn" onclick="savePrefix()">ບັນທຶກ</button></div><small style="color:var(--mu)">ຕົວຢ່າງ: <b id="pf_pv">${esc(S.prefix)}-00001</b> — ປ່ຽນແລ້ວ ງານເກົ່າທັງໝົດປ່ຽນຕາມ ເລກລຳດັບຄືເກົ່າ (ປ່ຽນສະເພາະການສະແດງ ບໍ່ແກ້ຂໍ້ມູນເກົ່າ)</small></div><div class="card"><b>ການໃຊ້ໂควตาฟรີ (ປະມານ)</b><div>ອ່ານຂໍ້ມູນວັນນີ້ໃນເຄື່ອງນີ້: <b>${readsToday().toLocaleString()}</b> / ${DAYLIM.toLocaleString()}</div><small style="color:var(--mu)">ນັບສະເພາະເຄື່ອງນີ້ ຕົວເລກຈິງເບິ່ງໄດ້ທີ່ Firebase Console → Firestore → Usage</small></div>${lst("brands","ຍີ່ຫໍ້ໂທລະສັບ")}${lst("issues","ອາການເສຍ / ບໍລິການ")}${lst("conds","ສະພາບເຄື່ອງກ່ອນຮັບ")}${lst("colors","ສີເຄື່ອງ",true)}${lst("foundL","ຜົນກວດຫຼັງແກະເຄື່ອງ (ຂັ້ນຕອນ 2)")}${lst("afterL","ສະພາບຫຼັງສ້ອມສຳເລັດ (ຂັ້ນຕອນ 3)")}${lst("staff","ພະນັກງານ (ຜູ້ຮັບເຄື່ອງ / ຊ່າງ)")}
 <div class="card"><b>ສະຖານະງານ</b> <small style="color:var(--mu)">ຊ່ອງທາງຂວາ = ລຳດັບລຸ່ມ: "ລຸ່ມສຸດ" ຢູ່ທ້າຍສຸດຂອງລາຍການ, "ລຸ່ມອັນດັບ 2" ຢູ່ເໜືອມັນ ... ສ່ວນ "ປົກກະຕິ" ຢູ່ເທິງ (ໃໝ່ສຸດກ່ອນ)</small>${S.statuses.map((s,i)=>`<div class="row" style="margin-top:6px"><input id="st_n${i}" value="${esc(s.n)}"><input id="st_c${i}" type="color" value="${s.c}" style="max-width:60px;flex:none;min-width:0"><select id="st_r${i}" style="flex:none;min-width:0;width:auto">${Array.from({length:21},(_,k)=>[String(k),k===0?"ປົກກະຕິ (ຢູ່ເທິງ)":k===1?"ລຸ່ມສຸດ":"ລຸ່ມອັນດັບ "+k]).map(o=>`<option value="${o[0]}" ${(s.r||0)==o[0]?"selected":""}>${o[1]}</option>`).join("")}</select><button class="btn g" onclick="mvSt(${i},-1)">↑</button><button class="btn g" onclick="mvSt(${i},1)">↓</button><button class="btn r" onclick="delSt(${i})">ລົບ</button></div>`).join("")}<div class="row" style="margin-top:10px"><button class="btn g" onclick="addSt()">+ ເພີ່ມສະຖານະ</button><button class="btn" onclick="saveSt()">ບັນທຶກສະຖານະ</button></div></div>
@@ -374,7 +440,7 @@ function vSet(){
 <div class="card"><b>ບັນຊີເຂົ້າລະບົບ</b><label>ລະຫັດຜ່ານປັດຈຸບັນ</label><input id="c_old" type="password"><div class="two"><div><label>ລະຫັດຜ່ານໃໝ່ (6 ຕົວຂຶ້ນໄປ)</label><input id="c_np" type="password"></div><div><label>ອີເມວໃໝ່ (ລະບົບຈະສົ່ງລິ້ງຢືນຢັນ)</label><input id="c_ne" type="email"></div></div><div class="row" style="margin-top:8px"><button class="btn" onclick="chPw()">ປ່ຽນລະຫັດຜ່ານ</button><button class="btn" onclick="chEm()">ປ່ຽນອີເມວ</button></div></div>
 <div class="card"><b>ສຳຮອງ / ກູ້ຄືນຂໍ້ມູນ</b><div class="row" style="margin-top:8px"><button class="btn" onclick="backup()">ດາວໂຫຼດໄຟລ໌ສຳຮອງ (JSON)</button><input type="file" accept=".json" onchange="restore(this.files[0])"></div><p style="color:#667085;font-size:12px">ໄຟລ໌ສຳຮອງມີລະຫັດປົດລັອກເຄື່ອງລູກຄ້າ ເກັບໄວ້ບ່ອນປອດໄພ</p></div>`;
 }
-async function pushS(p){if(await save(()=>setDoc(SH,{...S,...p})))toast("ບັນທຶກແລ້ວ")}
+async function pushS(p){if(await save(()=>setDoc(SH,p,{merge:true})))toast("ບັນທຶກແລ້ວ")}
 async function addL(k){const i=$("#n_"+k),v=i.value.trim();if(!v)return;let it=v;if(k==="colors"){if(S.colors.some(x=>x.n===v))return;it={n:v,c:$("#n_colors_c").value}}else if(S[k].includes(v))return;i.value="";await pushS({[k]:[...S[k],it]});setTimeout(()=>$("#n_"+k)?.focus(),60)}
 const delL=(k,i)=>{const x=S[k][i];if(confirm("ລົບ \""+(typeof x==="string"?x:x.n)+"\" ?"))pushS({[k]:S[k].filter((_,y)=>y!==i)})};
 const topL=(k,i)=>{const a=[...S[k]],[x]=a.splice(i,1);a.unshift(x);pushS({[k]:a})};
@@ -403,4 +469,4 @@ async function saveQuick(id){const j=jobs.find(x=>x.id===id);if(!j)return;
   if(!ch.length){closeMd();return}
   if(await save(()=>updateDoc(J(id),{...o,log:[...(j.log||[]),{t:new Date().toISOString(),f:ch}]}))){closeMd();await syncQ({...j,...o});toast("ບັນທຶກແລ້ວ")}}
 function savePrefix(){const v=$("#s_prefix").value.trim().toUpperCase();if(!/^[A-Z]{1,6}$/.test(v)){toast("ໃຊ້ຕົວອັກສອນ A-Z 1-6 ຕົວ");return}if(v===S.prefix)return;if(confirm("ປ່ຽນຄຳນຳໜ້າເປັນ "+v+"-xxxxx ? ງານເກົ່າທັງໝົດຈະປ່ຽນຕາມ ເລກລຳດັບຄືເກົ່າ"))pushS({prefix:v})}
-Object.assign(window,{stkCopyT,stkCopy,stkSave,qEdit,saveQuick,savePrefix,stkShare,showQr,saveSvc,ppSet,ppReset,closePv,pvPrint,dz,saveStep,setso,dtg,dall,xCnt,xDl,qt,qa,qac,addPics,rmPic,viewPic,padClear,askTech,setTech,mtAdd,chTech,closeMd,topL,sendLink,go,logout,stat,setq,setfs,fill,tg,saveJob,pr,chSt,saveAcct,delJob,addL,delL,saveShop,saveSt,addSt,delSt,mvSt,chPw,chEm,backup,restore});
+Object.assign(window,{filterChoices,addChoice,moveL,markWork,stkCopyT,stkCopy,stkSave,qEdit,saveQuick,savePrefix,stkShare,showQr,saveSvc,ppSet,ppReset,closePv,pvPrint,dz,saveStep,setso,dtg,dall,xCnt,xDl,qt,qa,qac,addPics,rmPic,viewPic,padClear,askTech,setTech,mtAdd,chTech,closeMd,topL,sendLink,go,logout,stat,setq,setfs,fill,tg,saveJob,pr,chSt,saveAcct,delJob,addL,delL,saveShop,saveSt,addSt,delSt,mvSt,chPw,chEm,backup,restore});
