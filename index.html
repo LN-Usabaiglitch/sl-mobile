@@ -7,7 +7,82 @@
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js"><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<style>
+.repair-section{padding:18px;margin-top:14px}.repair-section h2,.month-card h2{margin:5px 0 8px;font-size:24px}.repair-section p,.month-card p{margin:0 0 15px;color:#56647a}.repair-kicker{font-size:12px;letter-spacing:.03em;font-weight:700;color:#31527d}
+.repair-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.repair-tile{position:relative;text-align:left;background:#f7f9fd;color:#17283f;border:1px solid #dfe6f2;border-top:4px solid var(--tile);border-radius:12px;min-height:119px;padding:12px 14px 17px;font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:3px;width:100%}
+.repair-tile:hover,.repair-row:hover{background:#eef4ff}.repair-tile:focus-visible,.repair-row:focus-visible{outline:3px solid #315abb;outline-offset:2px}.repair-tile-head{display:flex;align-items:baseline;gap:5px;color:var(--tile);font-size:12px}.repair-tile-head strong{font:800 30px/1.05 system-ui}.repair-tile small{color:#56647a;line-height:1.45;padding-right:10px}.repair-arrow{position:absolute;right:8px;bottom:7px;color:var(--tile);font-size:21px;line-height:1}
+.repair-title{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:12px}.repair-title strong{white-space:nowrap;color:#0c6857}.repair-title h2{font-size:20px}.repair-back{min-height:42px}.repair-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0 4px}.repair-filters select{min-width:0}
+.repair-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 9px;align-items:center;width:100%;text-align:left;color:inherit;background:white;border:0;border-bottom:1px solid #e3e9f3;padding:10px 4px;font:inherit;cursor:pointer;min-height:65px}
+.repair-meta{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:baseline}.repair-meta b{color:#174b9b}.repair-meta small,.repair-person small{color:#54637a}.repair-person{min-width:0;overflow-wrap:anywhere}.repair-person small{display:block}.repair-status{display:flex;align-items:center;gap:4px}.repair-status .badge{font-size:11px;padding:3px 6px;white-space:normal;max-width:145px;text-align:center}.repair-empty{padding:14px 0}#repairMore{margin-top:12px}
+#monthlyGate:not([hidden]){position:fixed;inset:0;z-index:35;background:#edf2fa;display:grid;place-items:center;padding:18px;overflow:auto}.month-card{max-width:430px;width:100%;padding:22px;margin:auto}.month-count{display:flex;gap:8px;align-items:baseline;padding:9px 12px;margin:13px 0;background:#eaf1fe;border-radius:8px;color:#1b448c}.month-count b{font:800 25px system-ui}#monthInfo:not(:empty){margin-top:8px}#monthDownload:disabled{opacity:.58;cursor:default}
+@media(max-width:710px){.repair-tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:420px){.repair-section{padding:12px}.repair-tile{padding:11px 9px 16px;font-size:13px}.repair-tile small{font-size:11px}.repair-status .badge{max-width:116px}}
+#repairCancelled:not([hidden]){display:block;margin-top:10px;color:#56647a} #monthTitle:focus,#repairHeading:focus{outline:none}
+@media(max-width:710px){
+ .repair-tile[data-group="active"],.repair-tile[data-group="all"]{grid-column:1/-1;min-height:101px}
+}
+:root{--repair-ink:#102d32;--repair-deep:#083f3c;--repair-mint:#c2f9de;--repair-line:#dce8e5}
+.repair-mast{display:none}
+.repair-section{background:transparent;border:0;box-shadow:none;padding:4px 0;margin:0}.repair-section h2{font-size:26px;line-height:1.35;color:var(--repair-ink);letter-spacing:-.025em}.repair-kicker{color:#2e6d61;text-transform:uppercase;letter-spacing:.10em}.repair-section>p{font-size:13px;margin:3px 0 15px;color:#48625e}
+.repair-tiles{gap:11px}.repair-tile{min-height:111px;border:1px solid #d8e6e2;border-top:1px solid #d8e6e2;background:white;border-radius:17px;gap:2px;box-shadow:0 3px 10px #17352d09;overflow:hidden}
+.repair-tile-head{margin-bottom:3px}.repair-tile-head strong{font-size:32px}.repair-tile b{color:var(--repair-ink);font-size:14px}.repair-tile small{color:#536964}.repair-glyph{color:var(--tile);font:700 16px/1 sans-serif;position:absolute;top:12px;right:14px}.repair-arrow{right:12px;bottom:8px;color:var(--tile)}
+.repair-tile[data-group=active]{background:linear-gradient(115deg,#083a38,#146657);min-height:126px;border:1px solid #164e45;color:white;box-shadow:0 6px 16px #124b382b}.repair-tile[data-group=active] b{color:white;font-size:17px}.repair-tile[data-group=active] small{color:#c9ecdf}.repair-tile[data-group=active] .repair-tile-head,.repair-tile[data-group=active] .repair-glyph,.repair-tile[data-group=active] .repair-arrow{color:#b6f3d2}.repair-tile[data-group=active] .repair-tile-head strong{font-size:37px}
+.repair-tile[data-group=all]{background:#edf4ff;border-color:#cfdef3}.repair-view .repair-new{margin:10px 0 6px;min-height:47px;border-radius:13px;background:white;color:var(--repair-deep);border:1px solid #a9c7bb;padding:8px;font-size:15px}.repair-view .repair-new:hover{background:#e6f5ed}
+.repair-back{min-height:42px;border:1px solid var(--repair-line);background:white;color:#175d51}.repair-title strong{background:#ddf3e9;border-radius:999px;padding:4px 9px;font-size:13px;color:#205e51}
+.repair-row{margin:7px 0;padding:10px 12px;border:1px solid var(--repair-line);border-radius:13px;box-shadow:0 2px 6px #0e392008}.repair-row:hover{background:#edf8f2}.repair-meta b{color:#196854}.repair-status .badge{padding:4px 6px}.repair-section input,.repair-section select{height:43px;border-color:#c6d8d3;border-radius:11px;background:white}
+#monthlyGate:not([hidden]){background:radial-gradient(ellipse at 60% 25%,#d8eee5,#f1f6f3 70%)}.month-card{box-shadow:0 15px 38px #214f4030;border:1px solid #cdded6;border-radius:22px;padding:23px}.month-card .repair-kicker{margin-top:8px}.month-card h2{color:var(--repair-ink)}.month-count{background:#e7f5ed;color:#155846;border-radius:12px}.month-symbol{display:grid;place-items:center;background:#e2f4ec;color:#165f4e;border-radius:13px;width:44px;height:44px;font:700 24px/1 system-ui}.month-card #monthDownload{background:#0a4c41;border-radius:13px}
+@media(max-width:710px){
+ body{background:#f2f7f5}
+ #m{width:100%;padding:14px 14px calc(78px + env(safe-area-inset-bottom,0px))}
+ .repair-mast{display:flex;align-items:center;gap:9px;min-height:64px;position:sticky;top:0;z-index:5;padding:8px 14px;background:#0a3837;color:#fff;border-bottom:1px solid #36736a}
+ .repair-mast-name{flex:1;min-width:0}.repair-mast-name strong,.repair-mast-name small{display:block}.repair-mast-name strong{font:800 17px/1.2 system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.repair-mast-name small{font-size:11px;color:#bbdfd3;margin-top:3px}
+ .repair-mark{width:34px;height:37px;border-radius:9px;background:#bdf5d6;color:#123d36;display:grid;place-items:center;flex:none;font:900 13px system-ui}.repair-logout{border:1px solid #629288;background:transparent;color:white;font:inherit;font-size:12px;border-radius:8px;padding:4px 8px;min-height:36px;cursor:pointer}
+ #nav{position:fixed;inset:auto 0 0;z-index:8;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:5px 5px max(6px,env(safe-area-inset-bottom,0px));gap:3px;background:#fff;color:#2e5750;border-top:1px solid #ccddd8;overflow:visible;box-shadow:0 -4px 13px #14392e14}
+ #nav h1,#nav .build-tag,#nav .sp,#nav>.repair-desktop-logout{display:none}
+ #nav button{color:#365d55;display:flex;flex-direction:column;align-items:center;justify-content:center;white-space:normal;font:inherit;font-size:11px;line-height:1.2;min-height:46px;padding:3px 0;gap:3px;border-radius:10px;background:transparent}
+ #nav button.on{color:#0d5947;background:#e1f4eb;font-weight:700}#nav .repair-nav-glyph{font:700 16px/1 system-ui}
+ .repair-section>p{margin-bottom:12px}.repair-tiles{gap:9px}.repair-tile{padding:10px 12px}.repair-tile[data-group=all]{min-height:92px}.repair-section h2{margin:5px 0 3px}.repair-title h2{font-size:22px}.repair-title{margin-bottom:8px}.repair-filters{margin-bottom:8px}.repair-view .repair-new{margin-top:9px}
+}
+
+.repair-row .repair-status .badge{background:#edf0f3!important;color:#25374a}
+.repair-row[data-bucket="active"] .repair-status .badge{background:#fff1d8!important;color:#744900}
+.repair-row[data-bucket="ready"] .repair-status .badge{background:#e1f5ee!important;color:#0d5b4c}
+.repair-row[data-bucket="picked"] .repair-status .badge{background:#eae7fc!important;color:#483287}
+#slIntro[hidden]{display:none}
+#slIntro{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 43%,#28675b 0,#103b3a 46%,#082729 100%);color:white;text-align:center;padding:20px;animation:slIntroLife 2.25s both}
+.sl-intro-art{position:relative;width:228px;height:215px;margin:auto;isolation:isolate}
+.sl-intro-orbit{position:absolute;inset:11px 22px 21px;border-radius:50%;border:1px solid #a3edcc55;border-top:2px solid #dfb38c;border-right:2px solid #a3edcc;animation:slSpin 1.8s ease-in-out both}
+.sl-intro-logo{position:absolute;inset:26px 38px auto;width:152px;height:152px;object-fit:cover;border-radius:50%;border:2px solid #f4fffa;box-shadow:0 8px 26px #001b1c80;animation:slLogoIn .55s cubic-bezier(.2,.65,.3,1) both}
+.sl-gear{position:absolute;color:#b2efd3;filter:drop-shadow(0 0 8px #72d5b74d);z-index:-1;animation:slSpin 2.2s cubic-bezier(.22,.76,.32,1) both}
+.sl-gear-a{width:58px;left:-5px;bottom:9px}.sl-gear-b{width:46px;right:-4px;top:18px;animation-direction:reverse;color:#e9c29c}
+.sl-intro-type{font:800 25px/1.18 system-ui;letter-spacing:.16em;margin:3px 0 4px}.sl-intro-sub{font-size:13px;color:#c2e9d8;letter-spacing:.03em}
+#slIntroSkip{position:absolute;right:max(14px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));padding:8px 11px;min-height:42px;border:1px solid #a1d7c3;background:#173d39;color:white;border-radius:10px;font:inherit;cursor:pointer}
+#slIntro :focus-visible{outline:2px solid #dbf8e9;outline-offset:4px}
+.repair-mast .repair-mark{background:white;overflow:hidden;border-radius:50%;width:38px;height:38px}.repair-mark img{width:100%;height:100%;object-fit:cover;display:block}
+@keyframes slSpin{from{transform:rotate(-18deg)}to{transform:rotate(342deg)}}
+@keyframes slLogoIn{from{opacity:0;transform:scale(.88)}to{opacity:1;transform:scale(1)}}
+@keyframes slIntroLife{0%,84%{opacity:1;visibility:visible}100%{opacity:0;visibility:hidden}}
+@media(prefers-reduced-motion:reduce){#slIntro{display:none!important;animation:none}}
+</style>
 </head><body>
+<div id="slIntro" aria-label="SL-Mobile" hidden>
+  <div><div class="sl-intro-art"><span class="sl-intro-orbit" aria-hidden="true"></span><svg class="sl-gear sl-gear-a" aria-hidden="true" viewBox="0 0 100 100"><polygon points="84.00,50.00 94.62,55.87 93.47,61.65 81.41,63.01 79.44,67.00 85.70,77.39 81.82,81.82 70.70,76.97 67.00,79.44 67.22,91.57 61.65,93.47 54.44,83.71 50.00,84.00 44.13,94.62 38.35,93.47 36.99,81.41 33.00,79.44 22.61,85.70 18.18,81.82 23.03,70.70 20.56,67.00 8.43,67.22 6.53,61.65 16.29,54.44 16.00,50.00 5.38,44.13 6.53,38.35 18.59,36.99 20.56,33.00 14.30,22.61 18.18,18.18 29.30,23.03 33.00,20.56 32.78,8.43 38.35,6.53 45.56,16.29 50.00,16.00 55.87,5.38 61.65,6.53 63.01,18.59 67.00,20.56 77.39,14.30 81.82,18.18 76.97,29.30 79.44,33.00 91.57,32.78 93.47,38.35 83.71,45.56" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><circle cx="50" cy="50" r="17" fill="none" stroke="currentColor" stroke-width="4"/></svg><svg class="sl-gear sl-gear-b" aria-hidden="true" viewBox="0 0 100 100"><polygon points="84.00,50.00 94.62,55.87 93.47,61.65 81.41,63.01 79.44,67.00 85.70,77.39 81.82,81.82 70.70,76.97 67.00,79.44 67.22,91.57 61.65,93.47 54.44,83.71 50.00,84.00 44.13,94.62 38.35,93.47 36.99,81.41 33.00,79.44 22.61,85.70 18.18,81.82 23.03,70.70 20.56,67.00 8.43,67.22 6.53,61.65 16.29,54.44 16.00,50.00 5.38,44.13 6.53,38.35 18.59,36.99 20.56,33.00 14.30,22.61 18.18,18.18 29.30,23.03 33.00,20.56 32.78,8.43 38.35,6.53 45.56,16.29 50.00,16.00 55.87,5.38 61.65,6.53 63.01,18.59 67.00,20.56 77.39,14.30 81.82,18.18 76.97,29.30 79.44,33.00 91.57,32.78 93.47,38.35 83.71,45.56" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><circle cx="50" cy="50" r="17" fill="none" stroke="currentColor" stroke-width="4"/></svg><img class="sl-intro-logo" src="sl-mobile-logo.jpeg" alt="SL-Mobile" width="152" height="152"></div>
+  <div class="sl-intro-type" aria-hidden="true">SL-MOBILE</div><div class="sl-intro-sub">ລະບົບຈັດການງານສ້ອມ</div></div>
+  <button type="button" id="slIntroSkip">ຂ້າມ</button>
+</div>
+<script>
+(() => {
+  const intro=document.getElementById('slIntro'), key='sl-mobile-intro-e1';
+  let seen=false;try{seen=sessionStorage.getItem(key)==='1'}catch(e){}
+  if(seen||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  function finish(){intro.hidden=true;try{sessionStorage.setItem(key,'1')}catch(e){}}
+  intro.hidden=false;
+  intro.addEventListener('animationend',e=>{if(e.target===intro)finish()});
+  document.getElementById('slIntroSkip').addEventListener('click',finish);
+  setTimeout(finish,2350);
+})();
+</script>
 <div id="boot" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;font:16px sans-serif;color:#12306b;background:#f3f5f9;z-index:50;padding:20px">ກຳລັງໂຫຼດ…</div>
 <script>
 function bootErr(m){var b=document.getElementById("boot");if(b&&b.style.display!=="none"){b.dataset.err=1;b.innerHTML="⚠️ ເປີດລະບົບບໍ່ໄດ້<br><small>"+String(m).replace(/</g,"&lt;")+"</small><br><br><small>ລອງ: ເປີດໃນແທັບສ່ວນຕົວ (Private) ຫຼື ລ້າງຂໍ້ມູນເວັບໄຊຂອງ Safari ແລ້ວເປີດໃໝ່<br>ແລະກວດວ່າອັບໂຫຼດໄຟລ໌ຄົບທຸກໄຟລ໌</small>"}}
@@ -16,7 +91,8 @@ addEventListener("unhandledrejection",function(e){bootErr(e.reason&&e.reason.mes
 setTimeout(function(){var b=document.getElementById("boot");if(b&&b.style.display!=="none"&&!b.dataset.err)b.insertAdjacentHTML("beforeend","<br><small>ໃຊ້ເວລານານ — ກວດອິນເຕີເນັດ</small>")},8000);
 </script>
 <div id="login" style="display:none"><form class="card" id="lf"><h2>SL-Mobile <small id="login-build" class="build-tag"></small></h2><label>ອີເມວ</label><input id="le" type="email" autocomplete="username" required><label>ລະຫັດຜ່ານ</label><input id="lp" type="password" autocomplete="current-password" required><button class="btn" style="width:100%;margin-top:12px">ເຂົ້າສູ່ລະບົບ</button><p id="lerr" style="color:#c0392b"></p></form></div>
-<div id="app" style="display:none"><nav id="nav"></nav><main id="m"></main></div>
+<div id="app" style="display:none"><header class="repair-mast" id="repairMast"></header><nav id="nav" aria-label="ເມນູຫຼັກ"></nav><main id="m"></main></div>
+<div id="monthlyGate" role="dialog" aria-modal="true" aria-labelledby="monthTitle" hidden></div>
 <div id="toast"></div>
-<script type="module" src="app.js?v=20261209c"></script>
+<script type="module" src="app.js?v=20261214e"></script>
 </body></html>

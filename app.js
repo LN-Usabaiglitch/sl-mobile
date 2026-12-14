@@ -56,16 +56,19 @@ function qerr(e,pre){if(e.code==="resource-exhausted")quota();else toast(pre+(e.
 $("#lf").onsubmit=async e=>{e.preventDefault();$("#lerr").textContent="";try{await signInWithEmailAndPassword(auth,$("#le").value.trim(),$("#lp").value)}catch(x){$("#lerr").textContent="ອີເມວ ຫຼື ລະຫັດຜ່ານບໍ່ຖືກຕ້ອງ"}};
 onAuthStateChanged(auth,u=>{
   const bt=document.getElementById("boot");if(bt)bt.style.display="none";
-  const buildTag=document.getElementById("login-build");if(buildTag)buildTag.textContent="NEW 09.12.2026 C";
+  const buildTag=document.getElementById("login-build");if(buildTag)buildTag.textContent="NEW 14.12.2026 E";
   unsubs.forEach(f=>f());unsubs=[];
-  if(!u){$("#app").style.display="none";$("#login").style.display="flex";return}
-  $("#login").style.display="none";$("#app").style.display="flex";
-  unsubs.push(onSnapshot(SH,s=>{cnt(1);S=normS(s.exists()?s.data():{});build();refresh()},e=>qerr(e,"ອ່ານການຕັ້ງຄ່າບໍ່ໄດ້: ")));
-  unsubs.push(onSnapshot(collection(fdb,"jobs"),s=>{loaded=true;cnt(s.docChanges().length);rawJobs=s.docs.map(d=>({...d.data(),id:d.id}));build();refresh()},e=>qerr(e,"ອ່ານຂໍ້ມູນບໍ່ໄດ້ (ກວດ Rules/UID): ")));
+  repairSignedIn=!!u;shopReady=false;loaded=false;monthlySourceReady=false;rawJobs=[];jobs=[];S=normS({});monthlyShown="";
+  if(!u){$("#app").style.display="none";$("#login").style.display="flex";refreshMonthlyGate();return}
+  $("#login").style.display="none";$("#app").style.display="flex";refreshMonthlyGate();
+  unsubs.push(onSnapshot(SH,s=>{cnt(1);S=normS(s.exists()?s.data():{});shopReady=true;build();refresh();refreshMonthlyGate()},e=>qerr(e,"ອ່ານການຕັ້ງຄ່າບໍ່ໄດ້: ")));
+  unsubs.push(onSnapshot(collection(fdb,"jobs"),{includeMetadataChanges:true},s=>{loaded=true;monthlySourceReady=!s.metadata.fromCache;cnt(s.docChanges().length);rawJobs=s.docs.map(d=>({...d.data(),id:d.id}));build();refresh();refreshMonthlyGate()},e=>qerr(e,"ອ່ານຂໍ້ມູນບໍ່ໄດ້ (ກວດ Rules/UID): ")));
 });
 function navDraw(){
-  const it=[["jobs","📱 ງານທັງໝົດ"],["dash","📊 ພາບລວມ"],["xls","📥 Excel"],["set","⚙️ ຕັ້ງຄ່າ"]],on=(view==="form"||view==="det")?"jobs":view;
-  $("#nav").innerHTML="<h1>"+esc(S.name)+"</h1><small class=\"build-tag\">NEW 09.12.2026 C</small>"+it.map(i=>`<button class="${on===i[0]?"on":""}" onclick="go('${i[0]}')">${i[1]}</button>`).join("")+`<span class="sp"></span><button onclick="logout()">🚪 ອອກ</button>`;
+  const it=[["jobs","▤","ງານທັງໝົດ"],["dash","▥","ພາບລວມ"],["xls","↓","Excel"],["set","⚙","ຕັ້ງຄ່າ"]],on=(view==="form"||view==="det")?"jobs":view;
+  $("#repairMast").innerHTML=`<div class="repair-mark" aria-hidden="true"><img src="sl-mobile-logo.jpeg" alt="" width="38" height="38"></div><div class="repair-mast-name"><strong>${esc(S.name)}</strong><small>ຈັດການງານສ້ອມ</small></div><button class="repair-logout" onclick="logout()">ອອກລະບົບ</button>`;
+  $("#nav").innerHTML=`<h1>${esc(S.name)}</h1><small class="build-tag">NEW 14.12.2026 E</small>`+
+    it.map(([k,icon,label])=>`<button class="${on===k?"on":""}" ${on===k?'aria-current="page"':""} onclick="${k==="jobs"?"chooseRepairGroup('')":"go('"+k+"')"}"><span class="repair-nav-glyph" aria-hidden="true">${icon}</span> <span>${label}</span></button>`).join("")+`<span class="sp"></span><button class="repair-desktop-logout" onclick="logout()">ອອກລະບົບ</button>`;
 }
 function draw(){const draft=view==="det"&&workDirty&&$("#ns")&&$("#tc")?[$("#ns").value,$("#tc").value]:null;navDraw();({dash:vDash,jobs:vJobs,form:vForm,det:vDet,set:vSet,xls:vXls})[view]();if(draft&&$("#ns")&&$("#tc")){for(const [id,v] of [["ns",draft[0]],["tc",draft[1]]]){const el=$("#"+id);if(![...el.options].some(o=>o.value===v))el.add(new Option(v,v));el.value=v}}}
 function refresh(){
@@ -73,7 +76,7 @@ function refresh(){
   if(view==="form")return;
   if(view==="xls"){xCnt();return}
   if(view==="det"&&(dirty||workDirty))return;
-  if(view==="jobs"&&$("#tb")){rows();return}
+  if(view==="jobs"&&($("#tb")||$("#repairTiles"))){rows();return}
   const a=document.activeElement;
   if(view==="det"&&a&&$("#m").contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;
   draw();
@@ -82,7 +85,7 @@ const numOf=j=>parseInt((j.code||"").replace(/\D/g,""))||0;
 function build(){jobs=rawJobs.map(r=>{const x={...r};x.status=tn(x.status);const n=numOf(r);if(n)x.code=S.prefix+"-"+String(n).padStart(5,"0");return x}).sort((a,b)=>numOf(b)-numOf(a))}
 const go=(v,id)=>{dirty=false;workDirty=false;view=v;cur=id||null;draw();scrollTo(0,0)};
 const logout=()=>signOut(auth);
-const stat=s=>{fs=s;q="";go("jobs")};
+const stat=s=>{repairGroup="all";fs=s;q="";go("jobs")};
 
 // ---- งานทั้งหมด (รายชื่อลูกค้า) ----
 function filt(){
@@ -97,13 +100,136 @@ function sortJ(L){const rk=n=>{const t=S.statuses.find(x=>x.n===n);return t&&t.r
   if(so==="old")return[...L].sort((a,b)=>-cd(a,b));if(so==="new")return[...L].sort(cd);
   if(so==="status"){const ix=n=>{const i=S.statuses.findIndex(x=>x.n===n);return i<0?99:i};return[...L].sort((a,b)=>ix(a.status)-ix(b.status)||cd(a,b))}
   return[...L].sort((a,b)=>rk(a.status)-rk(b.status)||cd(a,b))}
-function rows(){const e=$("#tb");if(!e)return;const L=sortJ(filt());
-  e.innerHTML=L.slice(0,200).map(jrow).join("")||`<p style="color:var(--mu)">${loaded?"ບໍ່ພົບລາຍການ":"ກຳລັງໂຫຼດຂໍ້ມູນ…"}</p>`}
-function vJobs(){
-  $("#m").innerHTML=`<button class="btn big" onclick="go('form')">+ ຮັບເຄື່ອງໃໝ່</button>
-<div class="card"><div class="row"><input id="qi" placeholder="ຄົ້ນຫາ: ເບີໂທ / ຊື່ / ລະຫັດ (ເຊັ່ນ 150)" value="${esc(q)}" oninput="setq(this.value)"><select onchange="setfs(this.value)"><option value="">ທຸກສະຖານະ</option>${S.statuses.map(s=>`<option ${fs===s.n?"selected":""}>${esc(s.n)}</option>`).join("")}</select><select onchange="setso(this.value)">${[["sink","ລຽງ: ຕາມລຳດັບລຸ່ມ (ຕັ້ງຄ່າໄດ້)"],["new","ໃໝ່ສຸດກ່ອນ"],["old","ເກົ່າສຸດກ່ອນ"],["status","ຕາມສະຖານະ"]].map(o=>`<option value="${o[0]}" ${so===o[0]?"selected":""}>${o[1]}</option>`).join("")}</select></div><div id="tb" style="margin-top:8px"></div></div>`;rows();
+// The four tiles count repair jobs (one device per job), not unique customers.
+const RPICK="ລູກຄ້າມາຮັບແລ້ວ",RREADY=DONE.filter(s=>s!==RPICK),RCANCEL="ຍົກເລີກ";
+const RG={
+  all:{title:"ງານທັງໝົດ",note:"ລາຍຊື່ລູກຄ້າທຸກງານ",color:"#315abb"},
+  active:{title:"ຍັງບໍ່ສຳເລັດ",note:"ກຳລັງສ້ອມ · ລໍອາໄຫຼ່ · ລໍລູກຄ້າຕອບ · ສ້ອມບໍ່ໄດ້",color:"#986016"},
+  ready:{title:"ສ້ອມແລ້ວ · ຍັງບໍ່ມາຮັບ",note:"ເຄື່ອງຢູ່ຮ້ານ",color:"#0c7862"},
+  picked:{title:"ລູກຄ້າຮັບແລ້ວ",note:"ສົ່ງຄືນເຄື່ອງແລ້ວ",color:"#6149a4"}
+};
+// Only the known final statuses leave the unfinished group; shop-specific
+// waiting, customer-response and unrepairable labels stay unchanged and visible.
+const rClass=j=>j.status===RPICK?"picked":RREADY.includes(j.status)?"ready":j.status===RCANCEL?"cancelled":"active";
+const inRGroup=(j,g)=>g==="all"||rClass(j)===g;
+const dLao=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Vientiane",day:"2-digit",month:"2-digit",year:"numeric"});
+const pLao=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Vientiane",year:"numeric",month:"2-digit"});
+const validDate=v=>typeof v==="string"&&v.trim()&&Number.isFinite(Date.parse(v));
+const fmtLao=v=>validDate(v)?dLao.format(new Date(v)):"";
+const toLaoMonth=(now=new Date())=>{const p=Object.fromEntries(pLao.formatToParts(now).map(x=>[x.type,x.value]));return p.year+"-"+p.month};
+const previousLaoMonth=(now=new Date())=>{const [y,m]=toLaoMonth(now).split("-").map(Number);return m===1?`${y-1}-12`:`${y}-${String(m-1).padStart(2,"0")}`};
+const latestStatusDate=(j,test)=>(Array.isArray(j.hist)?j.hist:[]).filter(h=>h&&test(tn(h.s))&&validDate(h.t)).map(h=>h.t)
+  .sort((a,b)=>Date.parse(b)-Date.parse(a))[0]||"";
+function rMoment(j,g){
+  if(g==="picked"){const d=latestStatusDate(j,s=>s===RPICK);if(d)return[d,"ວັນຮັບຄືນ"];}
+  if(g==="ready"){const d=latestStatusDate(j,s=>RREADY.includes(s));if(d)return[d,"ວັນສ້ອມສຳເລັດ"];}
+  return[j.date,"ວັນຮັບເຂົ້າ"];
 }
-const setq=v=>{q=v;rows()},setfs=v=>{fs=v;rows()},setso=v=>{so=v;rows()};
+const millis=v=>validDate(v)?Date.parse(v):Number.NEGATIVE_INFINITY;
+let repairGroup="",repairLimit=40,repairSort="new";
+function repairSummaryCounts(){
+  const out={all:0,active:0,ready:0,picked:0,cancelled:0};for(const j of jobs){out.all++;out[rClass(j)]++;}return out;
+}
+function rSummary(){
+  const counts=repairSummaryCounts();
+  return ["active","ready","picked","all"].map(k=>{const x=RG[k];return `<button class="repair-tile" style="--tile:${x.color}" data-group="${k}" onclick="chooseRepairGroup(this.dataset.group)">
+    <span class="repair-glyph" aria-hidden="true">${{active:"◷",ready:"✓",picked:"↗",all:"▤"}[k]}</span><span class="repair-tile-head"><strong>${loaded?counts[k]:"–"}</strong><span>ເຄື່ອງ</span></span>
+    <b>${x.title}</b><small>${x.note}</small><span class="repair-arrow" aria-hidden="true">›</span></button>`;}).join("");
+}
+function repairRow(j){
+  const [v,caption]=rMoment(j,repairGroup);const date=fmtLao(v);
+  return `<button type="button" class="repair-row" data-bucket="${rClass(j)}" data-job="${esc(j.id)}" onclick="go('det',this.dataset.job)">
+    <span class="repair-meta"><b>${esc(j.code)}</b><small>${date?caption+" "+date:"ບໍ່ມີວັນທີ"}</small></span>
+    <span class="repair-person"><b>${esc(j.cname||"—")}</b><small>${[j.brand,j.model].filter(Boolean).map(esc).join(" ")}</small></span>
+    <span class="repair-status">${bd(j.status)} <span aria-hidden="true">›</span></span></button>`;
+}
+function rows(){
+  const tiles=$("#repairTiles");if(tiles){tiles.innerHTML=rSummary();const c=repairSummaryCounts().cancelled, note=$("#repairCancelled");note.hidden=!loaded||!c;note.textContent=c+" ເຄື່ອງທີ່ຍົກເລີກ ລວມຢູ່ໃນ «ງານທັງໝົດ»";return}
+  const e=$("#tb");if(!e)return;
+  const results=filt().filter(j=>inRGroup(j,repairGroup)).sort((a,b)=>{
+    const d=millis(rMoment(b,repairGroup)[0])-millis(rMoment(a,repairGroup)[0]);
+    if(!Number.isFinite(d)&&d)return d;
+    return (repairSort==="old"?-d:d)||numOf(b)-numOf(a);
+  });
+  $("#repairResultCount").textContent=loaded?results.length+" ເຄື່ອງ":"";
+  e.innerHTML=results.slice(0,repairLimit).map(repairRow).join("")||`<p class="repair-empty">${loaded?"ບໍ່ພົບລາຍການ":"ກຳລັງໂຫຼດຂໍ້ມູນ…"}</p>`;
+  $("#repairMore").hidden=results.length<=repairLimit;
+}
+function chooseRepairGroup(k){
+  repairGroup=Object.hasOwn(RG,k)?k:"";q="";fs="";repairLimit=40;repairSort="new";go("jobs");
+  $("#repairHeading")?.focus({preventScroll:true});
+}
+function moreRepairJobs(){repairLimit+=40;rows();}
+function vJobs(){
+  const add=`<button class="btn big repair-new" onclick="go('form')">+ ຮັບເຄື່ອງໃໝ່</button>`;
+  const overlay=repairGroup&&RG[repairGroup];
+  $("#m").innerHTML='<div class="repair-view">'+(overlay?`<section class="card repair-section">
+    <button class="btn g repair-back" onclick="chooseRepairGroup('')">← ກັບໄປໜ້າສະຫຼຸບ</button>
+    <header class="repair-title"><h2 id="repairHeading" tabindex="-1">${overlay.title}</h2><strong id="repairResultCount" aria-live="polite"></strong></header>
+    <input id="qi" aria-label="ຄົ້ນຫາງານ" placeholder="ຄົ້ນຫາ: ຊື່ / ເບີໂທ / ລະຫັດ" value="${esc(q)}" oninput="setq(this.value)">
+    <div class="repair-filters"><select aria-label="ສະຖານະ" onchange="setfs(this.value)"><option value="">ທຸກສະຖານະ</option>${[...new Set([...S.statuses.map(s=>s.n),...jobs.map(j=>j.status)].filter(n=>n&&inRGroup({status:n},repairGroup)))].map(n=>`<option ${fs===n?"selected":""}>${esc(n)}</option>`).join("")}</select>
+    <select aria-label="ຈັດລຽງວັນທີ" onchange="setso(this.value)"><option value="new">ວັນທີໃໝ່ກ່ອນ</option><option value="old" ${repairSort==="old"?"selected":""}>ວັນທີເກົ່າກ່ອນ</option></select></div>
+    <div id="tb"></div><button class="btn g" id="repairMore" hidden onclick="moreRepairJobs()">ສະແດງເພີ່ມ</button></section>`:
+    `<section class="card repair-section"><div class="repair-kicker">SL-MOBILE · ວຽກສ້ອມ</div>
+    <h2 id="repairHeading" tabindex="-1">ສະຫຼຸບງານທັງໝົດ</h2><p>ແຕະບັດເພື່ອເບິ່ງລາຍຊື່ ແລະ ລາຍລະອຽດແຕ່ລະເຄື່ອງ</p>
+    <div id="repairTiles" class="repair-tiles"></div><small id="repairCancelled" hidden></small></section>`)+add+"</div>";
+  rows();
+}
+const setq=v=>{q=v;repairLimit=40;rows()},setfs=v=>{fs=v;repairLimit=40;rows()},setso=v=>{repairSort=v==="old"?"old":"new";repairLimit=40;rows()};
+
+// Monthly gate: one successful export per shop; only a period marker is saved to settings.
+let repairSignedIn=false,shopReady=false,monthlySourceReady=false,monthlyBusy=false,monthlyShown="";
+const firstGateMonth="2027-01";
+const monthNeeded=()=>toLaoMonth()<firstGateMonth?"":previousLaoMonth();
+const monthLabel=p=>p.split("-").reverse().join("/");
+const monthJobs=p=>jobs.filter(j=>validDate(j.date)&&toLaoMonth(new Date(j.date))===p)
+  .sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)||numOf(b)-numOf(a));
+function refreshMonthlyGate(){
+  const app=$("#app"),el=$("#monthlyGate"),period=monthNeeded();
+  const needs=!!(repairSignedIn&&period&&(!shopReady||S.monthlyReportPeriod!==period));
+  app.inert=needs;el.hidden=!needs;
+  if(!needs){monthlyShown="";return;}
+  if(monthlyShown!==period){
+    monthlyShown=period;
+    el.innerHTML=`<section class="card month-card"><div class="month-symbol" aria-hidden="true">↓</div><div class="repair-kicker">SL-MOBILE · ລາຍງານປະຈຳເດືອນ</div>
+    <h2 id="monthTitle" tabindex="-1">ສະຫຼຸບເດືອນ ${monthLabel(period)}</h2>
+    <p>ດາວໂຫຼດໄຟລ໌ Excel ຂອງເດືອນກ່ອນ ແລ້ວລະບົບຈະເປີດໃຫ້ໃຊ້ງານຕໍ່ອັດຕະໂນມັດ.</p>
+    <div class="month-count"><b id="monthJobCount">–</b><span>ເຄື່ອງທີ່ຮັບເຂົ້າ</span></div>
+    <button id="monthDownload" class="btn big" type="button" onclick="downloadPreviousMonth()">↓ ດາວໂຫຼດ Excel</button>
+    <p id="monthInfo" role="status"></p><button class="btn g" onclick="logout()">ອອກຈາກລະບົບ</button></section>`;
+    $("#monthTitle").focus();
+  }
+  const b=$("#monthDownload");b.disabled=!shopReady||!monthlySourceReady||monthlyBusy;
+  $("#monthJobCount").textContent=loaded?monthJobs(period).length:"–";
+  if(!shopReady||!monthlySourceReady)$("#monthInfo").textContent="ກຳລັງໂຫຼດຂໍ້ມູນ…";
+  else if(!b.disabled&&$("#monthInfo").textContent==="ກຳລັງໂຫຼດຂໍ້ມູນ…")$("#monthInfo").textContent="";
+}
+async function downloadPreviousMonth(){
+  const period=monthNeeded(),info=$("#monthInfo");
+  if(!period||!shopReady||!monthlySourceReady||monthlyBusy||S.monthlyReportPeriod===period||!info)return;
+  if(typeof XLSX==="undefined"){info.textContent="ໂຫຼດ Excel ບໍ່ໄດ້ · ກວດອິນເຕີເນັດແລ້ວລອງໃໝ່";return;}
+  monthlyBusy=true;refreshMonthlyGate();info.textContent="";
+  try{
+    const L=monthJobs(period),book=XLSX.utils.book_new(),header=["ລະຫັດງານ","ວັນຮັບເຂົ້າ","ຊື່ລູກຄ້າ","ຍີ່ຫໍ້ / ລຸ້ນ","ສະຖານະ","ວັນສ້ອມສຳເລັດ","ວັນຮັບຄືນ"];
+    const items=L.map(j=>[j.code,fmtLao(j.date),j.cname,[j.brand,j.model].filter(Boolean).join(" "),j.status,
+      fmtLao(latestStatusDate(j,s=>RREADY.includes(s))),fmtLao(latestStatusDate(j,s=>s===RPICK))].map(x=>x??""));
+    const counts=[["ລາຍງານປະຈຳເດືອນ",period],["ງານທັງໝົດ",L.length],
+      ...["active","ready","picked","cancelled"].map(k=>[RG[k]?.title||RCANCEL,L.filter(j=>rClass(j)===k).length])];
+    const data=XLSX.utils.aoa_to_sheet([header,...items]);data["!cols"]=[14,14,27,26,32,16,16].map(wch=>({wch}));
+    if(L.length)data["!autofilter"]={ref:"A1:G"+(L.length+1)};
+    const sum=XLSX.utils.aoa_to_sheet(counts);sum["!cols"]=[{wch:36},{wch:16}];
+    XLSX.utils.book_append_sheet(book,sum,"ສະຫຼຸບ");XLSX.utils.book_append_sheet(book,data,"ລາຍການງານ");
+    XLSX.writeFile(book,"SL-Mobile_"+period+".xlsx");
+    info.textContent="ເລີ່ມດາວໂຫຼດ Excel ແລ້ວ…";
+    try{await setDoc(SH,{monthlyReportPeriod:period},{merge:true});}
+    catch(e){info.textContent="ເລີ່ມດາວໂຫຼດແລ້ວ ແຕ່ຢືນຢັນບໍ່ໄດ້ · ກວດອິນເຕີເນັດແລ້ວລອງໃໝ່";return;}
+    S.monthlyReportPeriod=period;refreshMonthlyGate();toast("ເລີ່ມດາວໂຫຼດ Excel ແລ້ວ · ໃຊ້ງານຕໍ່ໄດ້");
+  }catch(e){info.textContent="ສ້າງ Excel ບໍ່ສຳເລັດ · ລອງໃໝ່";}
+  finally{monthlyBusy=false;refreshMonthlyGate();}
+}
+setInterval(refreshMonthlyGate,30000);
+addEventListener("focus",refreshMonthlyGate);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshMonthlyGate();});
 
 // ---- ภาพรวม ----
 function vDash(){
@@ -477,4 +603,4 @@ async function saveQuick(id){const j=jobs.find(x=>x.id===id);if(!j)return;
   if(!ch.length){closeMd();return}
   if(await save(()=>updateDoc(J(id),{...o,log:[...(j.log||[]),{t:new Date().toISOString(),f:ch}]}))){closeMd();await syncQ({...j,...o});toast("ບັນທຶກແລ້ວ")}}
 function savePrefix(){const v=$("#s_prefix").value.trim().toUpperCase();if(!/^[A-Z]{1,6}$/.test(v)){toast("ໃຊ້ຕົວອັກສອນ A-Z 1-6 ຕົວ");return}if(v===S.prefix)return;if(confirm("ປ່ຽນຄຳນຳໜ້າເປັນ "+v+"-xxxxx ? ງານເກົ່າທັງໝົດຈະປ່ຽນຕາມ ເລກລຳດັບຄືເກົ່າ"))pushS({prefix:v})}
-Object.assign(window,{filterChoices,pickPreset,removeChosen,addPreset,deletePreset,moveL,markWork,stkCopyT,stkCopy,stkSave,qEdit,saveQuick,savePrefix,stkShare,showQr,saveSvc,ppSet,ppReset,closePv,pvPrint,dz,saveStep,setso,dtg,dall,xCnt,xDl,qt,qa,qac,addPics,rmPic,viewPic,padClear,askTech,setTech,mtAdd,chTech,closeMd,topL,sendLink,go,logout,stat,setq,setfs,fill,tg,saveJob,pr,chSt,saveAcct,delJob,addL,delL,saveShop,saveSt,addSt,delSt,mvSt,chPw,chEm,backup,restore});
+Object.assign(window,{chooseRepairGroup,moreRepairJobs,downloadPreviousMonth,filterChoices,pickPreset,removeChosen,addPreset,deletePreset,moveL,markWork,stkCopyT,stkCopy,stkSave,qEdit,saveQuick,savePrefix,stkShare,showQr,saveSvc,ppSet,ppReset,closePv,pvPrint,dz,saveStep,setso,dtg,dall,xCnt,xDl,qt,qa,qac,addPics,rmPic,viewPic,padClear,askTech,setTech,mtAdd,chTech,closeMd,topL,sendLink,go,logout,stat,setq,setfs,fill,tg,saveJob,pr,chSt,saveAcct,delJob,addL,delL,saveShop,saveSt,addSt,delSt,mvSt,chPw,chEm,backup,restore});
