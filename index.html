@@ -154,6 +154,10 @@ body:has(#slInstall:not([hidden])) #login{min-height:calc(100dvh - 53px)}
 .dash-month-picker{position:relative;flex:none;display:grid;place-items:center;min-width:100px;min-height:42px;padding:4px 7px;border:1px solid #e0cbd2;border-radius:9px;font-size:13px;color:#72394d;background:#fff}
 .dash-month-picker:focus-within{outline:2px solid #a32237;outline-offset:2px}
 .dash-month-picker input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+#slSettingsInstall[hidden],#slSettingsInstallHelp[hidden]{display:none}
+#slSettingsInstall h3{margin:0 0 4px;color:#4c1626}
+#slSettingsInstall p{margin:4px 0 8px;color:#6d4d59}
+#slSettingsInstallAction{min-height:42px}
 </style>
 </head><body>
 <div id="slIntro" aria-label="SL-Mobile" hidden>
@@ -192,19 +196,26 @@ setTimeout(function(){var b=document.getElementById("boot");if(b&&b.style.displa
   const action=document.getElementById("slInstallAction"),help=document.getElementById("slInstallHelp");
   let pending=null,installed=standalone.matches||navigator.standalone===true,dismissed=false,busy=false;
   try{dismissed=sessionStorage.getItem("sl-install-dismissed")==="1";}catch(e){}
-  const render=()=>{bar.hidden=installed||dismissed;action.textContent=pending?"ຕິດຕັ້ງ":"ວິທີຕິດຕັ້ງ";action.disabled=busy;};
+  const render=()=>{
+    bar.hidden=installed||dismissed;action.textContent=pending?"ຕິດຕັ້ງ":"ວິທີຕິດຕັ້ງ";action.disabled=busy;
+    const section=document.getElementById("slSettingsInstall"),button=document.getElementById("slSettingsInstallAction");
+    if(section)section.hidden=installed;
+    if(button)button.disabled=busy;
+  };
   addEventListener("beforeinstallprompt",e=>{e.preventDefault();pending=e;help.hidden=true;render();});
   addEventListener("appinstalled",()=>{installed=true;pending=null;render();});
   standalone.addEventListener?.("change",e=>{if(e.matches){installed=true;render();}});
   document.getElementById("slInstallClose").onclick=()=>{dismissed=true;try{sessionStorage.setItem("sl-install-dismissed","1");}catch(e){}render();};
-  action.onclick=async()=>{
+  async function runInstall(helpTarget){
     if(busy||installed)return;
-    const request=pending;if(!request){help.hidden=!help.hidden;return;}
+    const request=pending;if(!request){if(helpTarget)helpTarget.hidden=!helpTarget.hidden;return;}
     pending=null;busy=true;render();
     try{await request.prompt();const choice=await request.userChoice;
       if(choice?.outcome==="accepted")installed=true;
-    }catch(e){help.hidden=false;}finally{busy=false;render();}
-  };
+    }catch(e){if(helpTarget)helpTarget.hidden=false;}finally{busy=false;render();}
+  }
+  action.onclick=()=>runInstall(help);
+  window.SLInstall={render,fromSettings:()=>runInstall(document.getElementById("slSettingsInstallHelp"))};
   render();
   if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js",{scope:"./",updateViaCache:"none"}).catch(()=>{});
 })();
@@ -214,5 +225,5 @@ setTimeout(function(){var b=document.getElementById("boot");if(b&&b.style.displa
 <div id="app" style="display:none"><header class="repair-mast" id="repairMast"></header><nav id="nav" aria-label="ເມນູຫຼັກ"></nav><main id="m"></main></div>
 <div id="monthlyGate" role="dialog" aria-modal="true" aria-labelledby="monthTitle" hidden></div>
 <div id="toast"></div>
-<script type="module" src="app.js?v=20261214h"></script>
+<script type="module" src="app.js?v=20261214i"></script>
 </body></html>
