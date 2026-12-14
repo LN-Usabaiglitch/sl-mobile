@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "SL-Mobile ລະບົບຈັດການງານສ້ອມ",
+  "short_name": "SL-Mobile",
+  "description": "ລະບົບຮັບເຄື່ອງ ແລະ ຕິດຕາມງານສ້ອມ",
+  "lang": "lo",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#681626",
+  "background_color": "#f9f5f5",
+  "icons": [
+    {"src":"sl-icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"sl-icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"},
+    {"src":"sl-icon-mask.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+  ]
+}

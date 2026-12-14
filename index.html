@@ -1,5 +1,8 @@
 <!DOCTYPE html>
 <html lang="lo"><head><meta charset="utf-8"><title>SL-Mobile</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#681626">
+<link rel="icon" sizes="192x192" href="./sl-icon-192.png">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="sl-mobile-ui" content="red-20261214">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -93,6 +96,64 @@ body{background:#f9f5f5}
  #nav button{color:#674450}
  #nav button.on{background:#fae8ee;color:#8a2038}
 }
+#detail-view{display:grid;gap:10px;text-align:left}
+#detail-view .card{margin:0;padding:12px 14px;border-radius:14px}
+#detail-view h2{margin:0;font-size:16px;line-height:1.45;color:#45252e}
+.detail-return{justify-self:start;padding:7px 12px;min-height:40px}
+.detail-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.detail-work{background:#fffafa;border-color:#ebd7dd}.detail-work .two{margin-top:5px}
+.detail-work select{min-width:0}.detail-work-save{width:100%;margin-top:8px;min-height:42px}
+.detail-work .badge{white-space:normal;font-size:11px;max-width:135px}
+.detail-customer h1{margin:2px 0 8px;color:#4c1626;font-size:25px;line-height:1.22;overflow-wrap:anywhere}
+.detail-kicker{font-weight:700;font-size:11px;color:#884457}.detail-action{min-height:38px;flex:none}
+.detail-lines{display:grid;gap:5px}.detail-lines>div{display:grid;grid-template-columns:105px minmax(0,1fr);gap:7px;overflow-wrap:anywhere;font-size:14px}.detail-lines label{margin:0;font-weight:400;color:#6e505a}
+.detail-section{position:relative}.detail-section h2{padding-right:100px}
+.detail-values{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 0;overflow-wrap:anywhere}
+.detail-values span{border-radius:8px;padding:3px 8px;background:#f8e7ed;color:#78233c;font-weight:700;font-size:13px}
+.detail-empty{color:#695861;font-size:12px;margin:4px 0 0;display:block}
+.detail-note{margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;color:#49313b}
+#stp{display:grid;gap:10px}
+.detail-inline-edit>summary,.detail-fold>summary{cursor:pointer;list-style:none}
+.detail-inline-edit>summary::-webkit-details-marker,.detail-fold>summary::-webkit-details-marker{display:none}
+.detail-inline-edit>summary{position:absolute;right:12px;top:9px;min-height:34px;display:flex;align-items:center;padding:3px 8px;font-size:12px;font-weight:700;border:1px solid #e7c9d2;border-radius:8px;color:#8c2843;background:white}
+.detail-inline-edit[open]>summary{background:#f8e8ed}
+.detail-editor{margin-top:9px;padding-top:9px;border-top:1px solid #ecdae0}
+.detail-editor>.btn{margin-top:9px}
+.detail-fold>summary{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:27px;color:#472733}
+.detail-fold>summary span{display:flex;align-items:center;gap:4px;font-size:12px;color:#8c2843;flex:none}
+.detail-fold[open]>summary{border-bottom:1px solid #eadce1;padding-bottom:7px;margin-bottom:8px}
+.detail-fold-content{overflow-wrap:anywhere}.detail-fold-content #phl{gap:8px;margin-top:6px}
+#slInstall[hidden],#slInstallHelp[hidden]{display:none}
+#slInstall{display:flex;align-items:center;flex-wrap:wrap;gap:7px;padding:8px 10px;background:#fff3f6;border-bottom:1px solid #efd7df;color:#60283b;font-size:12px}
+#slInstall img{border-radius:50%;height:35px;width:35px;flex:none;margin:0}
+.sl-install-copy{flex:1;min-width:82px}.sl-install-copy b,.sl-install-copy small{display:block}.sl-install-copy small{line-height:1.3}
+#slInstallAction,#slInstallClose{min-height:38px}
+#slInstallClose{background:transparent;border:0;border-radius:8px;cursor:pointer;font-size:22px;color:#86254a;padding:0 7px}
+#slInstallHelp{flex-basis:100%;margin:0;padding:3px;color:#624353}
+body:has(#slInstall:not([hidden])) #login{min-height:calc(100dvh - 53px)}
+.repair-month-dash{margin-top:12px}.repair-month-dash h2{margin:4px 0 0;font-size:21px}.repair-month-dash h3{margin:16px 0 6px;font-size:16px}
+.dash-topline{display:flex;justify-content:space-between;align-items:center;gap:6px}.dash-topline input{max-width:144px;min-width:93px;height:42px;margin:0;border-radius:9px}.dash-topline small{color:#67545b;font-size:11px}
+.dash-chart{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;border-bottom:1px solid #eddce1;margin:13px 0 11px;padding-bottom:5px}
+.dash-chart button{background:none;color:#714654;border:1px solid transparent;border-radius:8px;display:grid;grid-template-rows:18px 78px auto;place-items:center;gap:2px;padding:3px 2px;font:inherit;min-width:0;cursor:pointer}
+.dash-chart button[aria-pressed="true"]{background:#fff1f5;border-color:#ebcad4;color:#91283f;font-weight:700}
+.dash-bar-space{display:flex;align-items:flex-end;width:78%;max-width:34px;height:100%;border-bottom:1px solid #e5c7d0}
+.dash-bar-space i{display:block;width:100%;background:#d691a6;border-radius:6px 6px 0 0}.dash-chart button[aria-pressed="true"] i{background:#a32237}
+.dash-bar-count{font-weight:800}.dash-chart small{font-size:10px;white-space:nowrap}
+.dash-kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px}.dash-kpis div{border:1px solid #eddce1;border-radius:10px;padding:7px 9px;display:grid}.dash-kpis strong{font:800 23px/1.25 system-ui;color:#8d2540}.dash-kpis small{font-size:11px;color:#67545b}
+.dash-services{display:grid;gap:5px;margin:0;padding:0;list-style:none}.dash-services li{display:grid;grid-template-columns:23px minmax(0,1fr) auto;align-items:center;gap:7px;padding:6px 8px;border:1px solid #eedce2;border-radius:8px;font-size:13px}.dash-services li>span{overflow-wrap:anywhere}.dash-services li>b{background:#fae8ee;color:#86233f;text-align:center;border-radius:6px}.dash-services li>strong{color:#86233f;white-space:nowrap}
+@media(max-width:420px){.repair-month-dash{padding:11px}.repair-month-dash h2{font-size:18px}.dash-topline input{max-width:123px}}
+
+.job-status-settings h2{margin:0}.job-status-settings>p{font-size:12px;color:#6b525e}
+.job-status-setting{display:grid;grid-template-columns:minmax(0,1fr) 45px minmax(0,.9fr);align-items:end;gap:5px 9px;margin:8px 0;padding:8px;background:#fff8fa;border:1px solid #f1dce3;border-radius:10px}
+.job-status-setting label{margin:0;color:#723b50}.job-status-setting label input,.job-status-setting label select{width:100%;height:39px;padding:5px;min-width:0}
+.job-status-optional{grid-column:1/-1;font-size:12px}.job-status-optional summary{cursor:pointer;color:#82394f}
+#newStatusPanel{margin-top:10px;border-top:1px solid #ead4dc;padding-top:7px}#newStatusPanel h3{margin:0}
+#newStColor{max-width:64px}#newStatusPanel .row{margin-top:8px}
+@media(max-width:520px){.job-status-setting{grid-template-columns:minmax(0,1fr) 46px}.job-status-block{grid-column:1/-1}}
+
+.dash-month-picker{position:relative;flex:none;display:grid;place-items:center;min-width:100px;min-height:42px;padding:4px 7px;border:1px solid #e0cbd2;border-radius:9px;font-size:13px;color:#72394d;background:#fff}
+.dash-month-picker:focus-within{outline:2px solid #a32237;outline-offset:2px}
+.dash-month-picker input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 </style>
 </head><body>
 <div id="slIntro" aria-label="SL-Mobile" hidden>
@@ -119,9 +180,39 @@ addEventListener("error",function(e){bootErr(e.message||("ໂຫຼດໄຟລ�
 addEventListener("unhandledrejection",function(e){bootErr(e.reason&&e.reason.message||e.reason)});
 setTimeout(function(){var b=document.getElementById("boot");if(b&&b.style.display!=="none"&&!b.dataset.err)b.insertAdjacentHTML("beforeend","<br><small>ໃຊ້ເວລານານ — ກວດອິນເຕີເນັດ</small>")},8000);
 </script>
+<div class="pwa-area"><aside id="slInstall" aria-label="ຕິດຕັ້ງ SL-Mobile" hidden>
+  <img src="sl-mobile-logo.jpeg" alt="" width="35" height="35"><div class="sl-install-copy"><b>SL-Mobile</b><small>ເພີ່ມແອັບໃສ່ໜ້າຈໍ Android</small></div>
+  <button type="button" id="slInstallAction" class="btn">ວິທີຕິດຕັ້ງ</button><button type="button" id="slInstallClose" aria-label="ປິດແຖບຕິດຕັ້ງ">×</button>
+  <p id="slInstallHelp" role="status" hidden>ເປີດໃນ Chrome ແລ້ວກົດ ⋮ → Add to home screen → Install ຫຼື Create shortcut.</p>
+</aside>
+<script>
+(() => {
+  if(!(/Android/i.test(navigator.userAgent)||navigator.userAgentData?.platform==="Android"))return;
+  const standalone=matchMedia("(display-mode: standalone)"),bar=document.getElementById("slInstall");
+  const action=document.getElementById("slInstallAction"),help=document.getElementById("slInstallHelp");
+  let pending=null,installed=standalone.matches||navigator.standalone===true,dismissed=false,busy=false;
+  try{dismissed=sessionStorage.getItem("sl-install-dismissed")==="1";}catch(e){}
+  const render=()=>{bar.hidden=installed||dismissed;action.textContent=pending?"ຕິດຕັ້ງ":"ວິທີຕິດຕັ້ງ";action.disabled=busy;};
+  addEventListener("beforeinstallprompt",e=>{e.preventDefault();pending=e;help.hidden=true;render();});
+  addEventListener("appinstalled",()=>{installed=true;pending=null;render();});
+  standalone.addEventListener?.("change",e=>{if(e.matches){installed=true;render();}});
+  document.getElementById("slInstallClose").onclick=()=>{dismissed=true;try{sessionStorage.setItem("sl-install-dismissed","1");}catch(e){}render();};
+  action.onclick=async()=>{
+    if(busy||installed)return;
+    const request=pending;if(!request){help.hidden=!help.hidden;return;}
+    pending=null;busy=true;render();
+    try{await request.prompt();const choice=await request.userChoice;
+      if(choice?.outcome==="accepted")installed=true;
+    }catch(e){help.hidden=false;}finally{busy=false;render();}
+  };
+  render();
+  if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js",{scope:"./",updateViaCache:"none"}).catch(()=>{});
+})();
+</script>
+</div>
 <div id="login" style="display:none"><form class="card" id="lf"><h2>SL-Mobile <small id="login-build" class="build-tag"></small></h2><label>ອີເມວ</label><input id="le" type="email" autocomplete="username" required><label>ລະຫັດຜ່ານ</label><input id="lp" type="password" autocomplete="current-password" required><button class="btn" style="width:100%;margin-top:12px">ເຂົ້າສູ່ລະບົບ</button><p id="lerr" style="color:#c0392b"></p></form></div>
 <div id="app" style="display:none"><header class="repair-mast" id="repairMast"></header><nav id="nav" aria-label="ເມນູຫຼັກ"></nav><main id="m"></main></div>
 <div id="monthlyGate" role="dialog" aria-modal="true" aria-labelledby="monthTitle" hidden></div>
 <div id="toast"></div>
-<script type="module" src="app.js?v=20261214g"></script>
+<script type="module" src="app.js?v=20261214h"></script>
 </body></html>
