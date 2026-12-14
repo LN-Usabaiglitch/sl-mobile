@@ -268,7 +268,7 @@ onAuthStateChanged(auth, (u) => {
   const bt = document.getElementById("boot");
   if (bt) bt.style.display = "none";
   const buildTag = document.getElementById("login-build");
-  if (buildTag) buildTag.textContent = "NEW 14.12.2026 K";
+  if (buildTag) buildTag.textContent = "NEW 14.12.2026 L";
   unsubs.forEach((f) => f());
   unsubs = [];
   repairSignedIn = !!u;
@@ -309,7 +309,7 @@ onAuthStateChanged(auth, (u) => {
 function navDraw() {
   const it = [["jobs", "▤", "ງານທັງໝົດ"], ["dash", "▥", "ພາບລວມ"], ["xls", "↓", "Excel"], ["set", "⚙", "ຕັ້ງຄ່າ"]], on = view === "form" || view === "det" ? "jobs" : view;
   $("#repairMast").innerHTML = '<div class="repair-mark" aria-hidden="true"><img src="sl-mobile-logo.jpeg" alt="" width="38" height="38"></div><div class="repair-mast-name"><strong>'.concat(esc2(S.name), '</strong><small>ຈັດການງານສ້ອມ</small></div><button class="repair-logout" onclick="logout()">ອອກລະບົບ</button>');
-  $("#nav").innerHTML = "<h1>".concat(esc2(S.name), '</h1><small class="build-tag">NEW 14.12.2026 K</small>') + it.map(([k, icon, label]) => '<button class="'.concat(on === k ? "on" : "", '" ').concat(on === k ? 'aria-current="page"' : "", ' onclick="').concat(k === "jobs" ? "chooseRepairGroup('')" : "go('" + k + "')", '"><span class="repair-nav-glyph" aria-hidden="true">').concat(icon, "</span> <span>").concat(label, "</span></button>")).join("") + '<span class="sp"></span><button class="repair-desktop-logout" onclick="logout()">ອອກລະບົບ</button>';
+  $("#nav").innerHTML = "<h1>".concat(esc2(S.name), '</h1><small class="build-tag">NEW 14.12.2026 L</small>') + it.map(([k, icon, label]) => '<button class="'.concat(on === k ? "on" : "", '" ').concat(on === k ? 'aria-current="page"' : "", ' onclick="').concat(k === "jobs" ? "chooseRepairGroup('')" : "go('" + k + "')", '"><span class="repair-nav-glyph" aria-hidden="true">').concat(icon, "</span> <span>").concat(label, "</span></button>")).join("") + '<span class="sp"></span><button class="repair-desktop-logout" onclick="logout()">ອອກລະບົບ</button>';
 }
 function draw() {
   const draft = view === "det" && workDirty && $("#ns") && $("#tc") ? [$("#ns").value, $("#tc").value] : null;
@@ -494,16 +494,53 @@ function rSummary() {
     return '<button class="repair-tile" style="--tile:'.concat(x.color, '" data-group="').concat(k, '" onclick="chooseRepairGroup(this.dataset.group)">\n    <span class="repair-glyph" aria-hidden="true">').concat({ active: "◷", complete: "✓", ready: "→", picked: "↗", all: "▤" }[k], '</span><span class="repair-tile-head"><strong>').concat(loaded ? counts[k] : "–", "</strong><span>ເຄື່ອງ</span></span>\n    <b>").concat(x.title, "</b><small>").concat(x.note, '</small><span class="repair-arrow" aria-hidden="true">›</span></button>');
   }).join("");
 }
-var REPAIR_COLORS = ["#7351a1", "#206f84", "#8d4a26", "#a43769", "#355da4", "#54701d"];
+var REPAIR_COLORS = ["#7351a1", "#206f84", "#8d4a26", "#a43769", "#355da4", "#54701d", "#9d2942", "#056655", "#604412", "#554291", "#036486", "#83516d"];
 var isStatusColor = (c) => typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c);
-function repairBadge(status) {
-  var _a;
-  const supplied = (_a = S.statuses.find((x) => x.n === status)) == null ? void 0 : _a.c;
-  const hash = Array.from(String(status != null ? status : "")).reduce((n, ch) => n * 33 + ch.codePointAt(0) >>> 0, 5381);
-  const color = isStatusColor(supplied) ? supplied : REPAIR_COLORS[hash % REPAIR_COLORS.length];
+var statusHash = (n) => Array.from(String(n != null ? n : "")).reduce((a, ch) => a * 33 + ch.codePointAt(0) >>> 0, 5381);
+function freeStatusColor(used, offset = 0) {
+  for (let i = 0; i < REPAIR_COLORS.length; i++) {
+    const c = REPAIR_COLORS[(offset + i) % REPAIR_COLORS.length];
+    if (!used.has(c)) return c;
+  }
+  for (let i = 0; ; i++) {
+    const c = "#" + (2521192 + (offset + i) * 2192753 & 16777215).toString(16).padStart(6, "0");
+    if (!used.has(c)) return c;
+  }
+}
+var badgeShop;
+var badgeJobs;
+var badgeColors;
+function currentBadgeColors() {
+  if (badgeShop === S && badgeJobs === jobs) return badgeColors;
+  const colors = /* @__PURE__ */ new Map(), used = /* @__PURE__ */ new Set();
+  for (const { n, c } of S.statuses) {
+    if (isStatusColor(c) && !used.has(c.toLowerCase())) {
+      colors.set(n, c.toLowerCase());
+      used.add(c.toLowerCase());
+    }
+  }
+  const names = [...new Set([...S.statuses.map((x) => x.n), ...jobs.map((j) => j.status)].filter(Boolean))].sort();
+  for (const n of names) if (!colors.has(n)) {
+    const c = freeStatusColor(used, statusHash(n));
+    colors.set(n, c);
+    used.add(c);
+  }
+  badgeShop = S;
+  badgeJobs = jobs;
+  badgeColors = colors;
+  return colors;
+}
+function statusInk(color) {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16) / 255).map((v) => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
-  const ink = 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.179 ? "#000" : "#fff";
-  return '<span class="badge" style="background:'.concat(color, ";color:").concat(ink, '">').concat(esc2(status || "—"), "</span>");
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.179 ? "#000" : "#fff";
+}
+function repairBadge(status) {
+  const color = currentBadgeColors().get(status) || "#626e82";
+  return '<span class="badge" style="background:'.concat(color, ";color:").concat(statusInk(color), '">').concat(esc2(status || "—"), "</span>");
+}
+function newStatusColor() {
+  const used = /* @__PURE__ */ new Set([...currentBadgeColors().values(), ...Array.from(document.querySelectorAll('#status-settings-list input[type="color"]'), (input) => input.value.toLowerCase())]);
+  return freeStatusColor(used);
 }
 function repairRow(j) {
   const [v, caption] = rMoment(j, repairGroup);
@@ -1761,11 +1798,12 @@ function moveL(k, i, to) {
 }
 var statusBucketOptions = (selected, blank = false) => (blank ? '<option value="">— ເລືອກບລັອກ —</option>' : "") + STATUS_BUCKETS.map((k) => '<option value="'.concat(k, '" ').concat(k === selected ? "selected" : "", ">").concat(k === "cancelled" ? "ສະແດງສະເພາະງານທັງໝົດ" : RG[k].title, "</option>")).join("");
 function statusSettingsMarkup() {
-  return '<section class="card job-status-settings"><h2>ສະຖານະງານ / ບລັອກ</h2><p>ເລືອກສີ ແລະ ບລັອກທີ່ຈະສະແດງຂອງແຕ່ລະສະຖານະ. ທຸກງານຍັງຢູ່ໃນ «ງານທັງໝົດ».</p>\n  <div id="status-settings-list">'.concat(S.statuses.map((s, i) => '<div class="job-status-setting">\n    <label class="job-status-name" for="st_n'.concat(i, '">ຊື່ສະຖານະ<input id="st_n').concat(i, '" value="').concat(esc2(s.n), '"></label>\n    <label for="st_c').concat(i, '">ສີ<input id="st_c').concat(i, '" type="color" value="').concat(isStatusColor(s.c) ? s.c : "#7a8394", '"></label>\n    <label class="job-status-block" for="st_b').concat(i, '">ສະແດງໃນບລັອກ<select id="st_b').concat(i, '">').concat(statusBucketOptions(s.bucket || defaultStatusGroup(s.n)), '</select></label>\n    <details class="job-status-optional"><summary>ລຳດັບ / ລົບ</summary><div class="row">\n      <select aria-label="ລຳດັບ" id="st_r').concat(i, '">').concat(Array.from({ length: 21 }, (_, k) => '<option value="'.concat(k, '" ').concat((s.r || 0) === k ? "selected" : "", ">").concat(k === 0 ? "ປົກກະຕິ" : k === 1 ? "ລຸ່ມສຸດ" : "ລຸ່ມອັນດັບ " + k, "</option>")).join(""), '</select>\n      <button class="btn g" onclick="mvSt(').concat(i, ',-1)">↑</button><button class="btn g" onclick="mvSt(').concat(i, ',1)">↓</button><button class="btn r" onclick="delSt(').concat(i, ')">ລົບ</button>\n    </div></details></div>')).join(""), '</div>\n  <div class="row"><button class="btn g" onclick="addSt()">+ ເພີ່ມສະຖານະ</button><button class="btn" id="saveStatuses" onclick="saveSt()">ບັນທຶກສະຖານະ</button></div>\n  <div id="newStatusPanel" hidden><h3>ສະຖານະໃໝ່</h3>\n    <label for="newStName">ຊື່ສະຖານະ</label><input id="newStName" placeholder="ເຊັ່ນ: ເຄື່ອງມີບັນຫາ">\n    <label for="newStColor">ສີ</label><input id="newStColor" type="color" value="#7a8394">\n    <label for="newStBucket">ສະແດງໃນບລັອກ</label><select id="newStBucket" required onchange="newStatusReady()">').concat(statusBucketOptions("", true), '</select>\n    <p class="detail-empty">ຕ້ອງເລືອກບລັອກກ່ອນບັນທຶກ.</p>\n    <div class="row"><button class="btn" id="saveNewStatus" onclick="saveNewSt()" disabled>ບັນທຶກສະຖານະໃໝ່</button><button class="btn g" onclick="cancelNewSt()">ຍົກເລີກ</button></div>\n  </div></section>');
+  return '<section class="card job-status-settings"><h2>ສະຖານະງານ / ບລັອກ</h2><p>ເລືອກສີ ແລະ ບລັອກທີ່ຈະສະແດງຂອງແຕ່ລະສະຖານະ. ທຸກງານຍັງຢູ່ໃນ «ງານທັງໝົດ».</p>\n  <div id="status-settings-list">'.concat(S.statuses.map((s, i) => '<div class="job-status-setting">\n    <label class="job-status-name" for="st_n'.concat(i, '">ຊື່ສະຖານະ<input id="st_n').concat(i, '" value="').concat(esc2(s.n), '"></label>\n    <label for="st_c').concat(i, '">ສີ<input id="st_c').concat(i, '" type="color" value="').concat(currentBadgeColors().get(s.n) || "#626e82", '"></label>\n    <label class="job-status-block" for="st_b').concat(i, '">ສະແດງໃນບລັອກ<select id="st_b').concat(i, '">').concat(statusBucketOptions(s.bucket || defaultStatusGroup(s.n)), '</select></label>\n    <details class="job-status-optional"><summary>ລຳດັບ / ລົບ</summary><div class="row">\n      <select aria-label="ລຳດັບ" id="st_r').concat(i, '">').concat(Array.from({ length: 21 }, (_, k) => '<option value="'.concat(k, '" ').concat((s.r || 0) === k ? "selected" : "", ">").concat(k === 0 ? "ປົກກະຕິ" : k === 1 ? "ລຸ່ມສຸດ" : "ລຸ່ມອັນດັບ " + k, "</option>")).join(""), '</select>\n      <button class="btn g" onclick="mvSt(').concat(i, ',-1)">↑</button><button class="btn g" onclick="mvSt(').concat(i, ',1)">↓</button><button class="btn r" onclick="delSt(').concat(i, ')">ລົບ</button>\n    </div></details></div>')).join(""), '</div>\n  <div class="row"><button class="btn g" onclick="addSt()">+ ເພີ່ມສະຖານະ</button><button class="btn" id="saveStatuses" onclick="saveSt()">ບັນທຶກສະຖານະ</button></div>\n  <div id="newStatusPanel" hidden><h3>ສະຖານະໃໝ່</h3>\n    <label for="newStName">ຊື່ສະຖານະ</label><input id="newStName" placeholder="ເຊັ່ນ: ເຄື່ອງມີບັນຫາ">\n    <label for="newStColor">ສີ</label><input id="newStColor" type="color" value="#7a8394">\n    <label for="newStBucket">ສະແດງໃນບລັອກ</label><select id="newStBucket" required onchange="newStatusReady()">').concat(statusBucketOptions("", true), '</select>\n    <p class="detail-empty">ຕ້ອງເລືອກບລັອກກ່ອນບັນທຶກ.</p>\n    <div class="row"><button class="btn" id="saveNewStatus" onclick="saveNewSt()" disabled>ບັນທຶກສະຖານະໃໝ່</button><button class="btn g" onclick="cancelNewSt()">ຍົກເລີກ</button></div>\n  </div></section>');
 }
 function addSt() {
   const panel = $("#newStatusPanel");
   panel.hidden = false;
+  $("#newStColor").value = newStatusColor();
   $("#saveStatuses").disabled = true;
   $("#newStName").focus();
   panel.scrollIntoView({ block: "nearest" });

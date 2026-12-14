@@ -57,7 +57,7 @@ function qerr(e,pre){if(e.code==="resource-exhausted")quota();else toast(pre+(e.
 $("#lf").onsubmit=async e=>{e.preventDefault();$("#lerr").textContent="";try{await signInWithEmailAndPassword(auth,$("#le").value.trim(),$("#lp").value)}catch(x){$("#lerr").textContent="ອີເມວ ຫຼື ລະຫັດຜ່ານບໍ່ຖືກຕ້ອງ"}};
 onAuthStateChanged(auth,u=>{
   const bt=document.getElementById("boot");if(bt)bt.style.display="none";
-  const buildTag=document.getElementById("login-build");if(buildTag)buildTag.textContent="NEW 14.12.2026 K";
+  const buildTag=document.getElementById("login-build");if(buildTag)buildTag.textContent="NEW 14.12.2026 L";
   unsubs.forEach(f=>f());unsubs=[];
   repairSignedIn=!!u;shopReady=false;loaded=false;monthlySourceReady=false;rawJobs=[];jobs=[];S=normS({});monthlyShown="";
   if(!u){$("#app").style.display="none";$("#login").style.display="flex";refreshMonthlyGate();return}
@@ -68,7 +68,7 @@ onAuthStateChanged(auth,u=>{
 function navDraw(){
   const it=[["jobs","▤","ງານທັງໝົດ"],["dash","▥","ພາບລວມ"],["xls","↓","Excel"],["set","⚙","ຕັ້ງຄ່າ"]],on=(view==="form"||view==="det")?"jobs":view;
   $("#repairMast").innerHTML=`<div class="repair-mark" aria-hidden="true"><img src="sl-mobile-logo.jpeg" alt="" width="38" height="38"></div><div class="repair-mast-name"><strong>${esc(S.name)}</strong><small>ຈັດການງານສ້ອມ</small></div><button class="repair-logout" onclick="logout()">ອອກລະບົບ</button>`;
-  $("#nav").innerHTML=`<h1>${esc(S.name)}</h1><small class="build-tag">NEW 14.12.2026 K</small>`+
+  $("#nav").innerHTML=`<h1>${esc(S.name)}</h1><small class="build-tag">NEW 14.12.2026 L</small>`+
     it.map(([k,icon,label])=>`<button class="${on===k?"on":""}" ${on===k?'aria-current="page"':""} onclick="${k==="jobs"?"chooseRepairGroup('')":"go('"+k+"')"}"><span class="repair-nav-glyph" aria-hidden="true">${icon}</span> <span>${label}</span></button>`).join("")+`<span class="sp"></span><button class="repair-desktop-logout" onclick="logout()">ອອກລະບົບ</button>`;
 }
 function draw(){const draft=view==="det"&&workDirty&&$("#ns")&&$("#tc")?[$("#ns").value,$("#tc").value]:null;navDraw();({dash:vDash,jobs:vJobs,form:vForm,det:vDet,set:vSet,xls:vXls})[view]();if(draft&&$("#ns")&&$("#tc")){for(const [id,v] of [["ns",draft[0]],["tc",draft[1]]]){const el=$("#"+id);if(![...el.options].some(o=>o.value===v))el.add(new Option(v,v));el.value=v}syncZoneChoice()}}
@@ -159,15 +159,40 @@ function rSummary(){
     <span class="repair-glyph" aria-hidden="true">${{active:"◷",complete:"✓",ready:"→",picked:"↗",all:"▤"}[k]}</span><span class="repair-tile-head"><strong>${loaded?counts[k]:"–"}</strong><span>ເຄື່ອງ</span></span>
     <b>${x.title}</b><small>${x.note}</small><span class="repair-arrow" aria-hidden="true">›</span></button>`;}).join("");
 }
-const REPAIR_COLORS=["#7351a1","#206f84","#8d4a26","#a43769","#355da4","#54701d"];
+const REPAIR_COLORS=["#7351a1","#206f84","#8d4a26","#a43769","#355da4","#54701d","#9d2942","#056655","#604412","#554291","#036486","#83516d"];
 const isStatusColor=c=>typeof c==="string"&&/^#[0-9a-f]{6}$/i.test(c);
-function repairBadge(status){
-  const supplied=S.statuses.find(x=>x.n===status)?.c;
-  const hash=Array.from(String(status??"")).reduce((n,ch)=>(n*33+ch.codePointAt(0))>>>0,5381);
-  const color=isStatusColor(supplied)?supplied:REPAIR_COLORS[hash%REPAIR_COLORS.length];
+const statusHash=n=>Array.from(String(n??"")).reduce((a,ch)=>(a*33+ch.codePointAt(0))>>>0,5381);
+function freeStatusColor(used,offset=0){
+  for(let i=0;i<REPAIR_COLORS.length;i++){
+    const c=REPAIR_COLORS[(offset+i)%REPAIR_COLORS.length];if(!used.has(c))return c;
+  }
+  for(let i=0;;i++){
+    const c="#"+((0x267868+(offset+i)*0x217571)&0xffffff).toString(16).padStart(6,"0");
+    if(!used.has(c))return c;
+  }
+}
+let badgeShop,badgeJobs,badgeColors;
+function currentBadgeColors(){
+  if(badgeShop===S&&badgeJobs===jobs)return badgeColors;
+  const colors=new Map(),used=new Set();
+  for(const {n,c} of S.statuses){
+    if(isStatusColor(c)&&!used.has(c.toLowerCase())){colors.set(n,c.toLowerCase());used.add(c.toLowerCase());}
+  }
+  const names=[...new Set([...S.statuses.map(x=>x.n),...jobs.map(j=>j.status)].filter(Boolean))].sort();
+  for(const n of names)if(!colors.has(n)){const c=freeStatusColor(used,statusHash(n));colors.set(n,c);used.add(c);}
+  badgeShop=S;badgeJobs=jobs;badgeColors=colors;return colors;
+}
+function statusInk(color){
   const [r,g,b]=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
-  const ink=.2126*r+.7152*g+.0722*b>.179?"#000":"#fff";
-  return `<span class="badge" style="background:${color};color:${ink}">${esc(status||"—")}</span>`;
+  return .2126*r+.7152*g+.0722*b>.179?"#000":"#fff";
+}
+function repairBadge(status){
+  const color=currentBadgeColors().get(status)||"#626e82";
+  return `<span class="badge" style="background:${color};color:${statusInk(color)}">${esc(status||"—")}</span>`;
+}
+function newStatusColor(){
+  const used=new Set([...currentBadgeColors().values(),...Array.from(document.querySelectorAll('#status-settings-list input[type="color"]'),input=>input.value.toLowerCase())]);
+  return freeStatusColor(used);
 }
 function repairRow(j){
   const [v,caption]=rMoment(j,repairGroup);const date=fmtLao(v);
@@ -768,7 +793,7 @@ function statusSettingsMarkup(){
   return `<section class="card job-status-settings"><h2>ສະຖານະງານ / ບລັອກ</h2><p>ເລືອກສີ ແລະ ບລັອກທີ່ຈະສະແດງຂອງແຕ່ລະສະຖານະ. ທຸກງານຍັງຢູ່ໃນ «ງານທັງໝົດ».</p>
   <div id="status-settings-list">${S.statuses.map((s,i)=>`<div class="job-status-setting">
     <label class="job-status-name" for="st_n${i}">ຊື່ສະຖານະ<input id="st_n${i}" value="${esc(s.n)}"></label>
-    <label for="st_c${i}">ສີ<input id="st_c${i}" type="color" value="${isStatusColor(s.c)?s.c:"#7a8394"}"></label>
+    <label for="st_c${i}">ສີ<input id="st_c${i}" type="color" value="${currentBadgeColors().get(s.n)||"#626e82"}"></label>
     <label class="job-status-block" for="st_b${i}">ສະແດງໃນບລັອກ<select id="st_b${i}">${statusBucketOptions(s.bucket||defaultStatusGroup(s.n))}</select></label>
     <details class="job-status-optional"><summary>ລຳດັບ / ລົບ</summary><div class="row">
       <select aria-label="ລຳດັບ" id="st_r${i}">${Array.from({length:21},(_,k)=>`<option value="${k}" ${(s.r||0)===k?"selected":""}>${k===0?"ປົກກະຕິ":k===1?"ລຸ່ມສຸດ":"ລຸ່ມອັນດັບ "+k}</option>`).join("")}</select>
@@ -783,7 +808,7 @@ function statusSettingsMarkup(){
     <div class="row"><button class="btn" id="saveNewStatus" onclick="saveNewSt()" disabled>ບັນທຶກສະຖານະໃໝ່</button><button class="btn g" onclick="cancelNewSt()">ຍົກເລີກ</button></div>
   </div></section>`;
 }
-function addSt(){const panel=$("#newStatusPanel");panel.hidden=false;$("#saveStatuses").disabled=true;$("#newStName").focus();panel.scrollIntoView({block:"nearest"});}
+function addSt(){const panel=$("#newStatusPanel");panel.hidden=false;$("#newStColor").value=newStatusColor();$("#saveStatuses").disabled=true;$("#newStName").focus();panel.scrollIntoView({block:"nearest"});}
 function newStatusReady(){$("#saveNewStatus").disabled=!STATUS_BUCKETS.includes($("#newStBucket").value);}
 function cancelNewSt(){$("#newStName").value="";$("#newStColor").value="#7a8394";$("#newStBucket").value="";newStatusReady();$("#newStatusPanel").hidden=true;$("#saveStatuses").disabled=false;}
 async function saveNewSt(){
