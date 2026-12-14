@@ -149,7 +149,7 @@ function normS(d) {
   const s = { ...DEF, ...d }, seen = /* @__PURE__ */ new Set();
   s.prefix = /^[A-Za-z]{1,6}$/.test(s.prefix || "") ? s.prefix.toUpperCase() : "SL";
   s.colors = s.colors && s.colors.length ? s.colors : DEFCOLORS;
-  s.statuses = (s.statuses || DS).map((x) => ({ n: tn(x.n), c: x.c, r: x.r !== void 0 ? +x.r : x.d ? 1 : dr(tn(x.n)), ...STATUS_BUCKETS.includes(x.bucket) ? { bucket: x.bucket } : {} })).filter((x) => !seen.has(x.n) && seen.add(x.n));
+  s.statuses = (s.statuses || DS).map((x) => ({ n: tn(x.n), c: x.c, .../^#[0-9a-f]{6}$/i.test(x.ink || "") ? { ink: x.ink.toLowerCase() } : {}, r: x.r !== void 0 ? +x.r : x.d ? 1 : dr(tn(x.n)), ...STATUS_BUCKETS.includes(x.bucket) ? { bucket: x.bucket } : {} })).filter((x) => !seen.has(x.n) && seen.add(x.n));
   return s;
 }
 var LBL = { code: "ເລກງານ", pattern: "ລວດລາຍ", phone: "ເບີໂທ", cname: "ຊື່", addr: "ທີ່ຢູ່", cnote: "ໝາຍເຫດລູກຄ້າ", brand: "ຍີ່ຫໍ້", model: "ລຸ້ນ", color: "ສີ", lock: "ລະຫັດປົດລັອກ", issues: "ອາການ/ບໍລິການ", conds: "ສະພາບເຄື່ອງ", by: "ຜູ້ຮັບ", note: "ໝາຍເຫດ" };
@@ -268,7 +268,7 @@ onAuthStateChanged(auth, (u) => {
   const bt = document.getElementById("boot");
   if (bt) bt.style.display = "none";
   const buildTag = document.getElementById("login-build");
-  if (buildTag) buildTag.textContent = "NEW 14.12.2026 M";
+  if (buildTag) buildTag.textContent = "NEW 14.12.2026 N";
   unsubs.forEach((f) => f());
   unsubs = [];
   repairSignedIn = !!u;
@@ -309,7 +309,7 @@ onAuthStateChanged(auth, (u) => {
 function navDraw() {
   const it = [["jobs", "▤", "ງານທັງໝົດ"], ["dash", "▥", "ພາບລວມ"], ["xls", "↓", "Excel"], ["set", "⚙", "ຕັ້ງຄ່າ"]], on = view === "form" || view === "det" ? "jobs" : view;
   $("#repairMast").innerHTML = '<div class="repair-mark" aria-hidden="true"><img src="sl-mobile-logo.jpeg" alt="" width="38" height="38"></div><div class="repair-mast-name"><strong>'.concat(esc2(S.name), '</strong><small>ຈັດການງານສ້ອມ</small></div><button class="repair-logout" onclick="logout()">ອອກລະບົບ</button>');
-  $("#nav").innerHTML = "<h1>".concat(esc2(S.name), '</h1><small class="build-tag">NEW 14.12.2026 M</small>') + it.map(([k, icon, label]) => '<button class="'.concat(on === k ? "on" : "", '" ').concat(on === k ? 'aria-current="page"' : "", ' onclick="').concat(k === "jobs" ? "chooseRepairGroup('')" : "go('" + k + "')", '"><span class="repair-nav-glyph" aria-hidden="true">').concat(icon, "</span> <span>").concat(label, "</span></button>")).join("") + '<span class="sp"></span><button class="repair-desktop-logout" onclick="logout()">ອອກລະບົບ</button>';
+  $("#nav").innerHTML = "<h1>".concat(esc2(S.name), '</h1><small class="build-tag">NEW 14.12.2026 N</small>') + it.map(([k, icon, label]) => '<button class="'.concat(on === k ? "on" : "", '" ').concat(on === k ? 'aria-current="page"' : "", ' onclick="').concat(k === "jobs" ? "chooseRepairGroup('')" : "go('" + k + "')", '"><span class="repair-nav-glyph" aria-hidden="true">').concat(icon, "</span> <span>").concat(label, "</span></button>")).join("") + '<span class="sp"></span><button class="repair-desktop-logout" onclick="logout()">ອອກລະບົບ</button>';
 }
 function draw() {
   const draft = view === "det" && workDirty && $("#ns") && $("#tc") ? [$("#ns").value, $("#tc").value] : null;
@@ -503,20 +503,44 @@ function freeStatusColor(used, offset = 0) {
     if (!used.has(c)) return c;
   }
   for (let i = 0; ; i++) {
-    const c = "#" + (2521192 + (offset + i) * 2192753 & 16777215).toString(16).padStart(6, "0");
+    const c = statusDarkColor("#" + (2521192 + (offset + i) * 2192753 & 16777215).toString(16).padStart(6, "0"));
     if (!used.has(c)) return c;
   }
+}
+var statusWhite = "#ffffff";
+var statusBase = "#46556b";
+function statusLuminance(color) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16) / 255).map((v) => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+function statusContrast(bg, ink) {
+  const a = statusLuminance(bg), b = statusLuminance(ink);
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+function statusDarkColor(color) {
+  let c = isStatusColor(color) ? color.toLowerCase() : statusBase;
+  while (statusContrast(c, statusWhite) < 4.5) {
+    c = "#" + [1, 3, 5].map((i) => Math.floor(parseInt(c.slice(i, i + 2), 16) * 0.95).toString(16).padStart(2, "0")).join("");
+  }
+  return c;
+}
+function statusReadableInk(bg, ink) {
+  return isStatusColor(ink) && statusContrast(bg, ink) >= 4.5 ? ink : statusWhite;
 }
 var badgeShop;
 var badgeJobs;
 var badgeColors;
+var badgeInks;
 function currentBadgeColors() {
   if (badgeShop === S && badgeJobs === jobs) return badgeColors;
   const colors = /* @__PURE__ */ new Map(), used = /* @__PURE__ */ new Set();
   for (const { n, c } of S.statuses) {
-    if (isStatusColor(c) && !used.has(c.toLowerCase())) {
-      colors.set(n, c.toLowerCase());
-      used.add(c.toLowerCase());
+    if (isStatusColor(c)) {
+      const bg = statusDarkColor(c);
+      if (!used.has(bg)) {
+        colors.set(n, bg);
+        used.add(bg);
+      }
     }
   }
   const names = [...new Set([...S.statuses.map((x) => x.n), ...jobs.map((j) => j.status)].filter(Boolean))].sort();
@@ -528,15 +552,12 @@ function currentBadgeColors() {
   badgeShop = S;
   badgeJobs = jobs;
   badgeColors = colors;
+  badgeInks = new Map(S.statuses.map((s) => [s.n, statusReadableInk(colors.get(s.n) || statusBase, s.ink)]));
   return colors;
 }
-function statusInk(color) {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16) / 255).map((v) => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.179 ? "#000" : "#fff";
-}
 function repairBadge(status) {
-  const color = currentBadgeColors().get(status) || "#626e82";
-  return '<span class="badge" style="background:'.concat(color, ";color:").concat(statusInk(color), '">').concat(esc2(status || "—"), "</span>");
+  const color = currentBadgeColors().get(status) || statusBase;
+  return '<span class="badge" style="background:'.concat(color, ";color:").concat(badgeInks.get(status) || statusWhite, '">').concat(esc2(status || "—"), "</span>");
 }
 function newStatusColor() {
   const used = /* @__PURE__ */ new Set([...currentBadgeColors().values(), ...Array.from(document.querySelectorAll('#status-settings-list input[type="color"]'), (input) => input.value.toLowerCase())]);
@@ -745,9 +766,9 @@ function dashMonthly() {
   return '<section class="card repair-month-dash"><div class="repair-kicker">SL-MOBILE · ພາບລວມ</div>\n    <div class="dash-topline"><div><h2>ສະຫຼຸບລາຍເດືອນ</h2><small>ນັບຕາມວັນຮັບເຄື່ອງ · ເວລາລາວ</small></div><div class="dash-month-picker"><span aria-hidden="true">'.concat(monthLabel(selected), ' ▾</span><input type="month" aria-label="ເລືອກເດືອນ" id="repairDashMonth" value="').concat(selected, '" onchange="changeDashMonth(this.value)"></div></div>\n    <div class="dash-chart" aria-label="ຈຳນວນງານຮັບເຂົ້າ 6 ເດືອນ">\n    ').concat(periods.map((p) => '<button type="button" data-month="'.concat(p, '" aria-pressed="').concat(p === selected, '" aria-label="').concat(monthLabel(p), " · ").concat(monthCount[p], ' ງານ" onclick="changeDashMonth(this.dataset.month)">\n      <span class="dash-bar-count">').concat(loaded ? monthCount[p] : "–", '</span><span class="dash-bar-space" aria-hidden="true"><i style="height:').concat(Math.round(100 * monthCount[p] / max), '%"></i></span><small>').concat(p.slice(5), "/").concat(p.slice(2, 4), "</small></button>")).join(""), '</div>\n    <div class="dash-kpis">\n      <div><strong id="dashJobCount">').concat(loaded ? rows2.length : "–", '</strong><small>ງານຮັບເຂົ້າ</small></div>\n      <div><strong id="dashCustomerCount">').concat(loaded ? people.unique : "–", "</strong><small>ລູກຄ້າ (ນັບຕາມເບີໂທ)</small></div>\n    </div>\n    ").concat(loaded && people.skipped ? '<small class="detail-empty">ບໍ່ລວມ '.concat(people.skipped, " ງານທີ່ບໍ່ມີເບີໂທຊັດເຈນໃນຍອດລູກຄ້າ</small>") : "", "\n    <h3>ບໍລິການຍອດນິຍົມ</h3>\n    ").concat(top.length ? '<ol class="dash-services">'.concat(top.map(({ label, n }, i) => "<li><b>".concat(i + 1, "</b><span>").concat(esc2(label), "</span><strong>").concat(n, " ງານ</strong></li>")).join(""), "</ol>") : '<p class="detail-empty">'.concat(loaded ? "ບໍ່ມີບໍລິການໃນເດືອນນີ້" : "ກຳລັງໂຫຼດຂໍ້ມູນ…", "</p>"), "\n    </section>");
 }
 function vDash() {
-  const c = S.statuses.map((x) => [x.n, x.c, jobs.filter((j) => j.status === x.n).length]), all = dsel.size === S.statuses.length && dsel.size > 0;
+  const c = S.statuses.map((x) => [x.n, currentBadgeColors().get(x.n) || statusBase, jobs.filter((j) => j.status === x.n).length]), all = dsel.size === S.statuses.length && dsel.size > 0;
   const L = sortJ(all ? jobs : jobs.filter((j) => dsel.has(j.status)));
-  $("#m").innerHTML = '<button class="btn big" onclick="go(\'form\')">+ ຮັບເຄື່ອງໃໝ່</button>'.concat(dashMonthly(), '<details class="card detail-fold" ontoggle="setDashLegacy(this.open)" ').concat(dashLegacy ? "open" : "", '><summary><b>ພາບລວມຕາມສະຖານະ</b><span>ເບິ່ງ</span></summary><div class="detail-fold-content"><div class="grid"><div class="stat').concat(all ? " on" : "", '" style="border-left-color:#12306b" onclick="dall()"><b>').concat(jobs.length, "</b><span>ທັງໝົດ</span></div>").concat(c.map((x) => '<div class="stat'.concat(dsel.has(x[0]) ? " on" : "", '" style="border-left-color:').concat(x[1], '" data-s="').concat(esc2(x[0]), '" onclick="dtg(this.dataset.s)"><b>').concat(x[2], "</b><span>").concat(esc2(x[0]), "</span></div>")).join(""), '</div>\n<div class="card" style="margin-top:12px">').concat(dsel.size ? "<b>".concat(L.length, " ງານ</b>") + L.slice(0, 200).map(jrow).join("") : '<span style="color:var(--mu)">ແຕະບັດສະຖານະ (ເລືອກໄດ້ຫຼາຍອັນ) ເພື່ອເບິ່ງລາຍຊື່ງານ — ແຕະ "ທັງໝົດ" ເພື່ອເບິ່ງທຸກງານ</span>', "</div></div></details>");
+  $("#m").innerHTML = '<button class="btn big" onclick="go(\'form\')">+ ຮັບເຄື່ອງໃໝ່</button>'.concat(dashMonthly(), '<details class="card detail-fold" ontoggle="setDashLegacy(this.open)" ').concat(dashLegacy ? "open" : "", '><summary><b>ພາບລວມຕາມສະຖານະ</b><span>ເບິ່ງ</span></summary><div class="detail-fold-content"><div class="grid"><div class="stat').concat(all ? " on" : "", '" style="border-left-color:#12306b" onclick="dall()"><b>').concat(jobs.length, "</b><span>ທັງໝົດ</span></div>").concat(c.map((x) => '<div class="stat'.concat(dsel.has(x[0]) ? " on" : "", '" style="border-left-color:').concat(x[1], '" data-s="').concat(esc2(x[0]), '" onclick="dtg(this.dataset.s)"><b>').concat(x[2], "</b><span>").concat(repairBadge(x[0]), "</span></div>")).join(""), '</div>\n<div class="card" style="margin-top:12px">').concat(dsel.size ? "<b>".concat(L.length, " ງານ</b>") + L.slice(0, 200).map(jrow).join("") : '<span style="color:var(--mu)">ແຕະບັດສະຖານະ (ເລືອກໄດ້ຫຼາຍອັນ) ເພື່ອເບິ່ງລາຍຊື່ງານ — ແຕະ "ທັງໝົດ" ເພື່ອເບິ່ງທຸກງານ</span>', "</div></div></details>");
 }
 var dtg = (n) => {
   dsel.has(n) ? dsel.delete(n) : dsel.add(n);
@@ -1797,13 +1818,36 @@ function moveL(k, i, to) {
   return pushS({ [k]: a });
 }
 var statusBucketOptions = (selected, blank = false) => (blank ? '<option value="">— ເລືອກບລັອກ —</option>' : "") + STATUS_BUCKETS.map((k) => '<option value="'.concat(k, '" ').concat(k === selected ? "selected" : "", ">").concat(k === "cancelled" ? "ສະແດງສະເພາະງານທັງໝົດ" : RG[k].title, "</option>")).join("");
+var statusInkError = "ສີຕົວໜັງສືອ່ານຍາກເກີນໄປ. ລອງເລືອກສີອ່ອນກວ່ານີ້.";
+function statusColorFields(bgId, inkId, bg, ink, previewId) {
+  return '<div class="status-color-pair" data-status-colors oninput="previewStatusColors(this)">\n    <label for="'.concat(bgId, '">ສີພື້ນ<input id="').concat(bgId, '" type="color" data-status-bg value="').concat(bg, '"></label>\n    <label for="').concat(inkId, '">ສີຕົວໜັງສື<input id="').concat(inkId, '" type="color" data-status-ink value="').concat(ink, '"></label>\n    <span class="badge status-swatch" id="').concat(previewId, '" style="background:').concat(bg, ";color:").concat(ink, '">ຕົວຢ່າງ</span>\n    <small class="status-color-message" role="status" hidden>').concat(statusInkError, "</small>\n  </div>");
+}
+function previewStatusColors(el) {
+  const bg = statusDarkColor(el.querySelector("[data-status-bg]").value), ink = el.querySelector("[data-status-ink]").value, ok = statusContrast(bg, ink) >= 4.5;
+  const preview = el.querySelector(".status-swatch");
+  preview.style.backgroundColor = bg;
+  preview.style.color = ok ? ink : statusWhite;
+  el.querySelector(".status-color-message").hidden = ok;
+  return ok;
+}
+function validateStatusColors(root) {
+  let ok = true;
+  for (const el of root.querySelectorAll("[data-status-colors]")) if (!previewStatusColors(el)) {
+    if (ok) el.querySelector("[data-status-ink]").focus();
+    ok = false;
+  }
+  if (!ok) toast(statusInkError);
+  return ok;
+}
 function statusSettingsMarkup() {
-  return '<section class="card job-status-settings"><h2>ສະຖານະງານ / ບລັອກ</h2><p>ເລືອກສີ ແລະ ບລັອກທີ່ຈະສະແດງຂອງແຕ່ລະສະຖານະ. ທຸກງານຍັງຢູ່ໃນ «ງານທັງໝົດ».</p>\n  <div id="status-settings-list">'.concat(S.statuses.map((s, i) => '<div class="job-status-setting">\n    <label class="job-status-name" for="st_n'.concat(i, '">ຊື່ສະຖານະ<input id="st_n').concat(i, '" value="').concat(esc2(s.n), '"></label>\n    <label for="st_c').concat(i, '">ສີ<input id="st_c').concat(i, '" type="color" value="').concat(currentBadgeColors().get(s.n) || "#626e82", '"></label>\n    <label class="job-status-block" for="st_b').concat(i, '">ສະແດງໃນບລັອກ<select id="st_b').concat(i, '">').concat(statusBucketOptions(s.bucket || defaultStatusGroup(s.n)), '</select></label>\n    <details class="job-status-optional"><summary>ລຳດັບ / ລົບ</summary><div class="row">\n      <select aria-label="ລຳດັບ" id="st_r').concat(i, '">').concat(Array.from({ length: 21 }, (_, k) => '<option value="'.concat(k, '" ').concat((s.r || 0) === k ? "selected" : "", ">").concat(k === 0 ? "ປົກກະຕິ" : k === 1 ? "ລຸ່ມສຸດ" : "ລຸ່ມອັນດັບ " + k, "</option>")).join(""), '</select>\n      <button class="btn g" onclick="mvSt(').concat(i, ',-1)">↑</button><button class="btn g" onclick="mvSt(').concat(i, ',1)">↓</button><button class="btn r" onclick="delSt(').concat(i, ')">ລົບ</button>\n    </div></details></div>')).join(""), '</div>\n  <div class="row"><button class="btn g" onclick="addSt()">+ ເພີ່ມສະຖານະ</button><button class="btn" id="saveStatuses" onclick="saveSt()">ບັນທຶກສະຖານະ</button></div>\n  <div id="newStatusPanel" hidden><h3>ສະຖານະໃໝ່</h3>\n    <label for="newStName">ຊື່ສະຖານະ</label><input id="newStName" placeholder="ເຊັ່ນ: ເຄື່ອງມີບັນຫາ">\n    <label for="newStColor">ສີ</label><input id="newStColor" type="color" value="#7a8394">\n    <label for="newStBucket">ສະແດງໃນບລັອກ</label><select id="newStBucket" required onchange="newStatusReady()">').concat(statusBucketOptions("", true), '</select>\n    <p class="detail-empty">ຕ້ອງເລືອກບລັອກກ່ອນບັນທຶກ.</p>\n    <div class="row"><button class="btn" id="saveNewStatus" onclick="saveNewSt()" disabled>ບັນທຶກສະຖານະໃໝ່</button><button class="btn g" onclick="cancelNewSt()">ຍົກເລີກ</button></div>\n  </div></section>');
+  return '<section class="card job-status-settings"><h2>ສະຖານະງານ / ບລັອກ</h2><p>ເລືອກສີພື້ນ, ສີຕົວໜັງສື ແລະ ບລັອກຂອງແຕ່ລະສະຖານະ. ຖ້າເລືອກສີພື້ນອ່ອນ ລະບົບຈະປັບໃຫ້ເຂັ້ມຂຶ້ນ.</p>\n  <div id="status-settings-list">'.concat(S.statuses.map((s, i) => '<div class="job-status-setting">\n    <label class="job-status-name" for="st_n'.concat(i, '">ຊື່ສະຖານະ<input id="st_n').concat(i, '" value="').concat(esc2(s.n), '"></label>\n    ').concat(statusColorFields("st_c" + i, "st_ink" + i, currentBadgeColors().get(s.n) || statusBase, badgeInks.get(s.n) || statusWhite, "st_p" + i), '\n    <label class="job-status-block" for="st_b').concat(i, '">ສະແດງໃນບລັອກ<select id="st_b').concat(i, '">').concat(statusBucketOptions(s.bucket || defaultStatusGroup(s.n)), '</select></label>\n    <details class="job-status-optional"><summary>ລຳດັບ / ລົບ</summary><div class="row">\n      <select aria-label="ລຳດັບ" id="st_r').concat(i, '">').concat(Array.from({ length: 21 }, (_, k) => '<option value="'.concat(k, '" ').concat((s.r || 0) === k ? "selected" : "", ">").concat(k === 0 ? "ປົກກະຕິ" : k === 1 ? "ລຸ່ມສຸດ" : "ລຸ່ມອັນດັບ " + k, "</option>")).join(""), '</select>\n      <button class="btn g" onclick="mvSt(').concat(i, ',-1)">↑</button><button class="btn g" onclick="mvSt(').concat(i, ',1)">↓</button><button class="btn r" onclick="delSt(').concat(i, ')">ລົບ</button>\n    </div></details></div>')).join(""), '</div>\n  <div class="row"><button class="btn g" onclick="addSt()">+ ເພີ່ມສະຖານະ</button><button class="btn" id="saveStatuses" onclick="saveSt()">ບັນທຶກສະຖານະ</button></div>\n  <div id="newStatusPanel" hidden><h3>ສະຖານະໃໝ່</h3>\n    <label for="newStName">ຊື່ສະຖານະ</label><input id="newStName" placeholder="ເຊັ່ນ: ເຄື່ອງມີບັນຫາ">\n    ').concat(statusColorFields("newStColor", "newStInk", statusBase, statusWhite, "newStPreview"), '\n    <label for="newStBucket">ສະແດງໃນບລັອກ</label><select id="newStBucket" required onchange="newStatusReady()">').concat(statusBucketOptions("", true), '</select>\n    <p class="detail-empty">ຕ້ອງເລືອກບລັອກກ່ອນບັນທຶກ.</p>\n    <div class="row"><button class="btn" id="saveNewStatus" onclick="saveNewSt()" disabled>ບັນທຶກສະຖານະໃໝ່</button><button class="btn g" onclick="cancelNewSt()">ຍົກເລີກ</button></div>\n  </div></section>');
 }
 function addSt() {
   const panel = $("#newStatusPanel");
   panel.hidden = false;
   $("#newStColor").value = newStatusColor();
+  $("#newStInk").value = statusWhite;
+  previewStatusColors(panel.querySelector("[data-status-colors]"));
   $("#saveStatuses").disabled = true;
   $("#newStName").focus();
   panel.scrollIntoView({ block: "nearest" });
@@ -1813,7 +1857,8 @@ function newStatusReady() {
 }
 function cancelNewSt() {
   $("#newStName").value = "";
-  $("#newStColor").value = "#7a8394";
+  $("#newStColor").value = statusBase;
+  $("#newStInk").value = statusWhite;
   $("#newStBucket").value = "";
   newStatusReady();
   $("#newStatusPanel").hidden = true;
@@ -1827,6 +1872,7 @@ async function saveNewSt() {
     input.focus();
     return;
   }
+  if (!validateStatusColors($("#newStatusPanel")) || !validateStatusColors($("#status-settings-list"))) return;
   const statuses = rd();
   if (statuses.some((s) => rKey(s.n) === rKey(n))) {
     toast("ມີສະຖານະນີ້ແລ້ວ");
@@ -1834,7 +1880,7 @@ async function saveNewSt() {
   }
   const button = $("#saveNewStatus");
   button.disabled = true;
-  const next = [...statuses, { n, c: $("#newStColor").value, r: 0, bucket }];
+  const next = [...statuses, { n, c: statusDarkColor($("#newStColor").value), ink: $("#newStInk").value, r: 0, bucket }];
   if (await save(() => setDoc(SH, { statuses: next }, { merge: true }))) {
     toast("ບັນທຶກແລ້ວ");
     if (view === "set") {
@@ -1897,15 +1943,17 @@ var topL = (k, i) => {
   pushS({ [k]: a });
 };
 var rd = () => S.statuses.map((s, i) => {
-  var _a, _b, _c;
-  return { n: ((_a = $("#st_n" + i)) == null ? void 0 : _a.value.trim()) || s.n, c: ((_b = $("#st_c" + i)) == null ? void 0 : _b.value) || s.c, r: $("#st_r" + i) ? +$("#st_r" + i).value : s.r || 0, bucket: ((_c = $("#st_b" + i)) == null ? void 0 : _c.value) || s.bucket || defaultStatusGroup(s.n) };
+  var _a, _b, _c, _d, _e;
+  return { n: ((_a = $("#st_n" + i)) == null ? void 0 : _a.value.trim()) || s.n, c: statusDarkColor(((_b = $("#st_c" + i)) == null ? void 0 : _b.value) || s.c), ink: statusReadableInk(statusDarkColor(((_c = $("#st_c" + i)) == null ? void 0 : _c.value) || s.c), ((_d = $("#st_ink" + i)) == null ? void 0 : _d.value) || s.ink), r: $("#st_r" + i) ? +$("#st_r" + i).value : s.r || 0, bucket: ((_e = $("#st_b" + i)) == null ? void 0 : _e.value) || s.bucket || defaultStatusGroup(s.n) };
 });
 async function saveShop() {
   const o = {};
   ["name", "phone", "fb", "email", "addr", "logo"].forEach((k) => o[k] = $("#s_" + k).value.trim());
   pushS(o);
 }
-var saveSt = () => pushS({ statuses: rd() });
+var saveSt = () => {
+  if (validateStatusColors($("#status-settings-list"))) pushS({ statuses: rd() });
+};
 var delSt = (i) => {
   if (confirm("ລົບສະຖານະນີ້?")) {
     const a = rd();
@@ -2019,4 +2067,4 @@ function savePrefix() {
   if (v === S.prefix) return;
   if (confirm("ປ່ຽນຄຳນຳໜ້າເປັນ " + v + "-xxxxx ? ງານເກົ່າທັງໝົດຈະປ່ຽນຕາມ ເລກລຳດັບຄືເກົ່າ")) pushS({ prefix: v });
 }
-Object.assign(window, { chooseWorkStatus, syncZoneSetting, saveStatusZone, chooseRepairGroup, downloadPreviousMonth, changeDashMonth, setDashLegacy, newStatusReady, cancelNewSt, saveNewSt, filterChoices, pickPreset, removeChosen, addPreset, deletePreset, moveL, markWork, stkCopyT, stkCopy, stkSave, qEdit, saveQuick, savePrefix, stkShare, showQr, saveSvc, ppSet, ppReset, closePv, pvPrint, dz, saveStep, setso, dtg, dall, xCnt, xDl, qt, qa, qac, addPics, rmPic, viewPic, padClear, askTech, setTech, mtAdd, chTech, closeMd, topL, sendLink, go, logout, stat, setq, setfs, fill, tg, saveJob, pr, chSt, saveAcct, delJob, addL, delL, saveShop, saveSt, addSt, delSt, mvSt, chPw, chEm, backup, restore });
+Object.assign(window, { previewStatusColors, chooseWorkStatus, syncZoneSetting, saveStatusZone, chooseRepairGroup, downloadPreviousMonth, changeDashMonth, setDashLegacy, newStatusReady, cancelNewSt, saveNewSt, filterChoices, pickPreset, removeChosen, addPreset, deletePreset, moveL, markWork, stkCopyT, stkCopy, stkSave, qEdit, saveQuick, savePrefix, stkShare, showQr, saveSvc, ppSet, ppReset, closePv, pvPrint, dz, saveStep, setso, dtg, dall, xCnt, xDl, qt, qa, qac, addPics, rmPic, viewPic, padClear, askTech, setTech, mtAdd, chTech, closeMd, topL, sendLink, go, logout, stat, setq, setfs, fill, tg, saveJob, pr, chSt, saveAcct, delJob, addL, delL, saveShop, saveSt, addSt, delSt, mvSt, chPw, chEm, backup, restore });

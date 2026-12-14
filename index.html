@@ -257,7 +257,46 @@ body:has(#slInstall:not([hidden])) #login{min-height:calc(100dvh - 53px)}
 .settings-section>summary:focus-visible{outline:2px solid #a32237;outline-offset:3px;border-radius:5px}
 .settings-section>div{min-width:0;overflow-wrap:anywhere}
 </style>
-<script>if(typeof window.globalThis==="undefined")window.globalThis=window;</script><meta name="compat-build" content="20261214m">
+<style id="desktop-workspace">
+@media screen and (min-width:1024px){
+ body{background:#f9f2f4}
+ #app #m{width:100%;max-width:none;padding:clamp(24px,2.5vw,48px);flex:1}
+ #app #nav{position:sticky;top:0;z-index:9;padding-inline:clamp(16px,2.4vw,42px);min-height:66px;gap:8px;box-shadow:0 4px 14px #3d152326}
+ #app #nav button{min-height:42px;padding-inline:16px}
+ #app #nav button:focus-visible{outline:2px solid white;outline-offset:-3px}
+ #m .repair-section h2{font-size:clamp(28px,2.75vw,40px)}
+ #m .repair-tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(12px,1.3vw,24px)}
+ #m .repair-tile{min-height:148px;padding:18px;gap:5px}
+ #m .repair-tile[data-group=all]{grid-column:1/-1;min-height:96px}
+ #m .repair-tile-head strong{font-size:42px}
+ #m .repair-view .repair-new,#m>button.big{width:auto;padding-inline:24px}
+ #m .repair-row{grid-template-columns:minmax(200px,1fr) minmax(0,1.65fr) minmax(185px,.9fr);gap:18px;min-height:66px;padding-inline:18px}
+ #m .repair-meta{grid-column:auto}
+ #m .repair-status{justify-content:flex-end}
+ #m .repair-status .badge,#m .detail-work .badge{max-width:100%;font-size:13px}
+ #m .repair-filters{gap:12px}
+ #m .repair-month-dash{padding:clamp(20px,2vw,34px)}
+ #m .dash-chart{height:220px}
+ #m .dash-bar-space{max-width:64px}
+ #m .dash-kpis{gap:18px}
+ #m #detail-view{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 22px;align-items:start}
+ #m #detail-view>.detail-return{grid-column:1/-1;justify-self:start}
+ #m #detail-view>.detail-work,#m #stp{grid-column:1/-1}
+ #m #detail-view>.card{margin:0}
+ #m #settingSections{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 20px;align-items:start}
+ #m #settingSections>.card{margin:0;min-width:0}
+ #m #settingSections>.job-status-settings{grid-column:1/-1}
+}
+.status-color-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.status-color-pair input[type=color]{display:block;width:100%;min-width:38px;max-width:none;height:36px;margin:3px 0 0;cursor:pointer}
+.status-swatch{justify-self:start;max-width:100%;overflow-wrap:anywhere;font-weight:700;line-height:1.5}
+.status-color-message{color:#762837;font-size:12px;grid-column:1/-1}
+.job-status-setting{grid-template-columns:minmax(0,1fr) minmax(105px,.75fr) minmax(0,1fr)}
+.job-status-setting .status-color-pair label{font-size:11px}
+#newStatusPanel .status-color-pair{max-width:285px;margin:8px 0}
+@media screen and (max-width:520px){.job-status-setting{grid-template-columns:minmax(0,1fr) minmax(110px,.8fr)}.job-status-block{grid-column:1/-1}}
+</style>
+<script>if(typeof window.globalThis==="undefined")window.globalThis=window;</script><meta name="compat-build" content="20261214n">
 </head><body>
 <div id="slIntro" aria-label="SL-Mobile" hidden>
   <div><div class="sl-intro-art"><span class="sl-intro-orbit" aria-hidden="true"></span><svg class="sl-gear sl-gear-a" aria-hidden="true" viewBox="0 0 100 100"><polygon points="84.00,50.00 94.62,55.87 93.47,61.65 81.41,63.01 79.44,67.00 85.70,77.39 81.82,81.82 70.70,76.97 67.00,79.44 67.22,91.57 61.65,93.47 54.44,83.71 50.00,84.00 44.13,94.62 38.35,93.47 36.99,81.41 33.00,79.44 22.61,85.70 18.18,81.82 23.03,70.70 20.56,67.00 8.43,67.22 6.53,61.65 16.29,54.44 16.00,50.00 5.38,44.13 6.53,38.35 18.59,36.99 20.56,33.00 14.30,22.61 18.18,18.18 29.30,23.03 33.00,20.56 32.78,8.43 38.35,6.53 45.56,16.29 50.00,16.00 55.87,5.38 61.65,6.53 63.01,18.59 67.00,20.56 77.39,14.30 81.82,18.18 76.97,29.30 79.44,33.00 91.57,32.78 93.47,38.35 83.71,45.56" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><circle cx="50" cy="50" r="17" fill="none" stroke="currentColor" stroke-width="4"/></svg><svg class="sl-gear sl-gear-b" aria-hidden="true" viewBox="0 0 100 100"><polygon points="84.00,50.00 94.62,55.87 93.47,61.65 81.41,63.01 79.44,67.00 85.70,77.39 81.82,81.82 70.70,76.97 67.00,79.44 67.22,91.57 61.65,93.47 54.44,83.71 50.00,84.00 44.13,94.62 38.35,93.47 36.99,81.41 33.00,79.44 22.61,85.70 18.18,81.82 23.03,70.70 20.56,67.00 8.43,67.22 6.53,61.65 16.29,54.44 16.00,50.00 5.38,44.13 6.53,38.35 18.59,36.99 20.56,33.00 14.30,22.61 18.18,18.18 29.30,23.03 33.00,20.56 32.78,8.43 38.35,6.53 45.56,16.29 50.00,16.00 55.87,5.38 61.65,6.53 63.01,18.59 67.00,20.56 77.39,14.30 81.82,18.18 76.97,29.30 79.44,33.00 91.57,32.78 93.47,38.35 83.71,45.56" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><circle cx="50" cy="50" r="17" fill="none" stroke="currentColor" stroke-width="4"/></svg><img class="sl-intro-logo" src="sl-mobile-logo.jpeg" alt="SL-Mobile" width="152" height="152"></div>
@@ -328,5 +367,5 @@ setTimeout(function() {
   }
  })();
  </script>
-<script type="module" id="compat-entry" src="compat-app.js?v=20261214m"></script>
+<script type="module" id="compat-entry" src="compat-app.js?v=20261214n"></script>
 </body></html>

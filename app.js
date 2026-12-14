@@ -24,7 +24,7 @@ const DEF={name:"SL-Mobile",phone:"020 5655 8855",fb:"SL-mobile",addr:"",email:"
  foundL:["ປົກກະຕິດີ ຕາມທີ່ລູກຄ້າແຈ້ງ","ສະແກນນິ້ວມືຂາດ","ເມນບອດມີບັນຫາ","ແບັດເຕີຣີເສື່ອມ","ມີນ້ຳເຂົ້າ / ຂຶ້ນສະນິມ","ສາຍແພຂາດ","ຊ່ອງສາກເສຍ","ລຳໂພງ / ໄມ ເສຍ"],
  afterL:["ທົດສອບແລ້ວ ໃຊ້ງານໄດ້ປົກກະຕິ","ປ່ຽນໜ້າຈໍແລ້ວ","ປ່ຽນແບັດເຕີຣີແລ້ວ","ສະແກນນິ້ວມືໃຊ້ໄດ້","ລຳໂພງ / ໄມ ໃຊ້ໄດ້","ທຳຄວາມສະອາດແລ້ວ"]};
 const STATUS_BUCKETS=["active","complete","ready","picked","cancelled"];
-function normS(d){const s={...DEF,...d},seen=new Set();s.prefix=/^[A-Za-z]{1,6}$/.test(s.prefix||"")?s.prefix.toUpperCase():"SL";s.colors=(s.colors&&s.colors.length?s.colors:DEFCOLORS);s.statuses=(s.statuses||DS).map(x=>({n:tn(x.n),c:x.c,r:x.r!==undefined?+x.r:(x.d?1:dr(tn(x.n))),...(STATUS_BUCKETS.includes(x.bucket)?{bucket:x.bucket}:{})})).filter(x=>!seen.has(x.n)&&seen.add(x.n));return s}
+function normS(d){const s={...DEF,...d},seen=new Set();s.prefix=/^[A-Za-z]{1,6}$/.test(s.prefix||"")?s.prefix.toUpperCase():"SL";s.colors=(s.colors&&s.colors.length?s.colors:DEFCOLORS);s.statuses=(s.statuses||DS).map(x=>({n:tn(x.n),c:x.c,...(/^#[0-9a-f]{6}$/i.test(x.ink||"")?{ink:x.ink.toLowerCase()}:{}),r:x.r!==undefined?+x.r:(x.d?1:dr(tn(x.n))),...(STATUS_BUCKETS.includes(x.bucket)?{bucket:x.bucket}:{})})).filter(x=>!seen.has(x.n)&&seen.add(x.n));return s}
 const LBL={code:"ເລກງານ",pattern:"ລວດລາຍ",phone:"ເບີໂທ",cname:"ຊື່",addr:"ທີ່ຢູ່",cnote:"ໝາຍເຫດລູກຄ້າ",brand:"ຍີ່ຫໍ້",model:"ລຸ້ນ",color:"ສີ",lock:"ລະຫັດປົດລັອກ",issues:"ອາການ/ບໍລິການ",conds:"ສະພາບເຄື່ອງ",by:"ຜູ້ຮັບ",note:"ໝາຍເຫດ"};
 
 let rawJobs=[],loaded=false,dirty=false,workDirty=false,dsel=new Set(),so="sink",jobs=[],S=normS({}),view="jobs",cur=null,q="",fs="",unsubs=[];
@@ -57,7 +57,7 @@ function qerr(e,pre){if(e.code==="resource-exhausted")quota();else toast(pre+(e.
 $("#lf").onsubmit=async e=>{e.preventDefault();$("#lerr").textContent="";try{await signInWithEmailAndPassword(auth,$("#le").value.trim(),$("#lp").value)}catch(x){$("#lerr").textContent="ອີເມວ ຫຼື ລະຫັດຜ່ານບໍ່ຖືກຕ້ອງ"}};
 onAuthStateChanged(auth,u=>{
   const bt=document.getElementById("boot");if(bt)bt.style.display="none";
-  const buildTag=document.getElementById("login-build");if(buildTag)buildTag.textContent="NEW 14.12.2026 M";
+  const buildTag=document.getElementById("login-build");if(buildTag)buildTag.textContent="NEW 14.12.2026 N";
   unsubs.forEach(f=>f());unsubs=[];
   repairSignedIn=!!u;shopReady=false;loaded=false;monthlySourceReady=false;rawJobs=[];jobs=[];S=normS({});monthlyShown="";
   if(!u){$("#app").style.display="none";$("#login").style.display="flex";refreshMonthlyGate();return}
@@ -68,7 +68,7 @@ onAuthStateChanged(auth,u=>{
 function navDraw(){
   const it=[["jobs","▤","ງານທັງໝົດ"],["dash","▥","ພາບລວມ"],["xls","↓","Excel"],["set","⚙","ຕັ້ງຄ່າ"]],on=(view==="form"||view==="det")?"jobs":view;
   $("#repairMast").innerHTML=`<div class="repair-mark" aria-hidden="true"><img src="sl-mobile-logo.jpeg" alt="" width="38" height="38"></div><div class="repair-mast-name"><strong>${esc(S.name)}</strong><small>ຈັດການງານສ້ອມ</small></div><button class="repair-logout" onclick="logout()">ອອກລະບົບ</button>`;
-  $("#nav").innerHTML=`<h1>${esc(S.name)}</h1><small class="build-tag">NEW 14.12.2026 M</small>`+
+  $("#nav").innerHTML=`<h1>${esc(S.name)}</h1><small class="build-tag">NEW 14.12.2026 N</small>`+
     it.map(([k,icon,label])=>`<button class="${on===k?"on":""}" ${on===k?'aria-current="page"':""} onclick="${k==="jobs"?"chooseRepairGroup('')":"go('"+k+"')"}"><span class="repair-nav-glyph" aria-hidden="true">${icon}</span> <span>${label}</span></button>`).join("")+`<span class="sp"></span><button class="repair-desktop-logout" onclick="logout()">ອອກລະບົບ</button>`;
 }
 function draw(){const draft=view==="det"&&workDirty&&$("#ns")&&$("#tc")?[$("#ns").value,$("#tc").value]:null;navDraw();({dash:vDash,jobs:vJobs,form:vForm,det:vDet,set:vSet,xls:vXls})[view]();if(draft&&$("#ns")&&$("#tc")){for(const [id,v] of [["ns",draft[0]],["tc",draft[1]]]){const el=$("#"+id);if(![...el.options].some(o=>o.value===v))el.add(new Option(v,v));el.value=v}syncZoneChoice()}}
@@ -167,28 +167,43 @@ function freeStatusColor(used,offset=0){
     const c=REPAIR_COLORS[(offset+i)%REPAIR_COLORS.length];if(!used.has(c))return c;
   }
   for(let i=0;;i++){
-    const c="#"+((0x267868+(offset+i)*0x217571)&0xffffff).toString(16).padStart(6,"0");
+    const c=statusDarkColor("#"+((0x267868+(offset+i)*0x217571)&0xffffff).toString(16).padStart(6,"0"));
     if(!used.has(c))return c;
   }
 }
-let badgeShop,badgeJobs,badgeColors;
+const statusWhite="#ffffff",statusBase="#46556b";
+function statusLuminance(color){
+  const [r,g,b]=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
+  return .2126*r+.7152*g+.0722*b;
+}
+function statusContrast(bg,ink){
+  const a=statusLuminance(bg),b=statusLuminance(ink);
+  return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+}
+function statusDarkColor(color){
+  let c=isStatusColor(color)?color.toLowerCase():statusBase;
+  while(statusContrast(c,statusWhite)<4.5){
+    c="#"+[1,3,5].map(i=>Math.floor(parseInt(c.slice(i,i+2),16)*.95).toString(16).padStart(2,"0")).join("");
+  }
+  return c;
+}
+function statusReadableInk(bg,ink){
+  return isStatusColor(ink)&&statusContrast(bg,ink)>=4.5?ink:statusWhite;
+}
+let badgeShop,badgeJobs,badgeColors,badgeInks;
 function currentBadgeColors(){
   if(badgeShop===S&&badgeJobs===jobs)return badgeColors;
   const colors=new Map(),used=new Set();
   for(const {n,c} of S.statuses){
-    if(isStatusColor(c)&&!used.has(c.toLowerCase())){colors.set(n,c.toLowerCase());used.add(c.toLowerCase());}
+    if(isStatusColor(c)){const bg=statusDarkColor(c);if(!used.has(bg)){colors.set(n,bg);used.add(bg);}}
   }
   const names=[...new Set([...S.statuses.map(x=>x.n),...jobs.map(j=>j.status)].filter(Boolean))].sort();
   for(const n of names)if(!colors.has(n)){const c=freeStatusColor(used,statusHash(n));colors.set(n,c);used.add(c);}
-  badgeShop=S;badgeJobs=jobs;badgeColors=colors;return colors;
-}
-function statusInk(color){
-  const [r,g,b]=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
-  return .2126*r+.7152*g+.0722*b>.179?"#000":"#fff";
+  badgeShop=S;badgeJobs=jobs;badgeColors=colors;badgeInks=new Map(S.statuses.map(s=>[s.n,statusReadableInk(colors.get(s.n)||statusBase,s.ink)]));return colors;
 }
 function repairBadge(status){
-  const color=currentBadgeColors().get(status)||"#626e82";
-  return `<span class="badge" style="background:${color};color:${statusInk(color)}">${esc(status||"—")}</span>`;
+  const color=currentBadgeColors().get(status)||statusBase;
+  return `<span class="badge" style="background:${color};color:${badgeInks.get(status)||statusWhite}">${esc(status||"—")}</span>`;
 }
 function newStatusColor(){
   const used=new Set([...currentBadgeColors().values(),...Array.from(document.querySelectorAll('#status-settings-list input[type="color"]'),input=>input.value.toLowerCase())]);
@@ -338,9 +353,9 @@ function dashMonthly(){
     </section>`;
 }
 function vDash(){
-  const c=S.statuses.map(x=>[x.n,x.c,jobs.filter(j=>j.status===x.n).length]),all=dsel.size===S.statuses.length&&dsel.size>0;
+  const c=S.statuses.map(x=>[x.n,currentBadgeColors().get(x.n)||statusBase,jobs.filter(j=>j.status===x.n).length]),all=dsel.size===S.statuses.length&&dsel.size>0;
   const L=sortJ(all?jobs:jobs.filter(j=>dsel.has(j.status)));
-  $("#m").innerHTML=`<button class="btn big" onclick="go('form')">+ ຮັບເຄື່ອງໃໝ່</button>${dashMonthly()}<details class="card detail-fold" ontoggle="setDashLegacy(this.open)" ${dashLegacy?"open":""}><summary><b>ພາບລວມຕາມສະຖານະ</b><span>ເບິ່ງ</span></summary><div class="detail-fold-content"><div class="grid"><div class="stat${all?" on":""}" style="border-left-color:#12306b" onclick="dall()"><b>${jobs.length}</b><span>ທັງໝົດ</span></div>${c.map(x=>`<div class="stat${dsel.has(x[0])?" on":""}" style="border-left-color:${x[1]}" data-s="${esc(x[0])}" onclick="dtg(this.dataset.s)"><b>${x[2]}</b><span>${esc(x[0])}</span></div>`).join("")}</div>
+  $("#m").innerHTML=`<button class="btn big" onclick="go('form')">+ ຮັບເຄື່ອງໃໝ່</button>${dashMonthly()}<details class="card detail-fold" ontoggle="setDashLegacy(this.open)" ${dashLegacy?"open":""}><summary><b>ພາບລວມຕາມສະຖານະ</b><span>ເບິ່ງ</span></summary><div class="detail-fold-content"><div class="grid"><div class="stat${all?" on":""}" style="border-left-color:#12306b" onclick="dall()"><b>${jobs.length}</b><span>ທັງໝົດ</span></div>${c.map(x=>`<div class="stat${dsel.has(x[0])?" on":""}" style="border-left-color:${x[1]}" data-s="${esc(x[0])}" onclick="dtg(this.dataset.s)"><b>${x[2]}</b><span>${repairBadge(x[0])}</span></div>`).join("")}</div>
 <div class="card" style="margin-top:12px">${dsel.size?`<b>${L.length} ງານ</b>`+L.slice(0,200).map(jrow).join(""):'<span style="color:var(--mu)">ແຕະບັດສະຖານະ (ເລືອກໄດ້ຫຼາຍອັນ) ເພື່ອເບິ່ງລາຍຊື່ງານ — ແຕະ "ທັງໝົດ" ເພື່ອເບິ່ງທຸກງານ</span>'}</div></div></details>`;
 }
 const dtg=n=>{dsel.has(n)?dsel.delete(n):dsel.add(n);vDash()},dall=()=>{if(dsel.size===S.statuses.length)dsel.clear();else S.statuses.forEach(x=>dsel.add(x.n));vDash()};
@@ -789,11 +804,36 @@ function orderedList(k,title){
 }
 function moveL(k,i,to){const a=[...S[k]];if(i<0||i>=a.length||to<0||to>=a.length||i===to)return;const [v]=a.splice(i,1);a.splice(to,0,v);return pushS({[k]:a})}
 const statusBucketOptions=(selected,blank=false)=>(blank?'<option value="">— ເລືອກບລັອກ —</option>':"")+STATUS_BUCKETS.map(k=>`<option value="${k}" ${k===selected?"selected":""}>${k==="cancelled"?"ສະແດງສະເພາະງານທັງໝົດ":RG[k].title}</option>`).join("");
+const statusInkError="ສີຕົວໜັງສືອ່ານຍາກເກີນໄປ. ລອງເລືອກສີອ່ອນກວ່ານີ້.";
+function statusColorFields(bgId,inkId,bg,ink,previewId){
+  return `<div class="status-color-pair" data-status-colors oninput="previewStatusColors(this)">
+    <label for="${bgId}">ສີພື້ນ<input id="${bgId}" type="color" data-status-bg value="${bg}"></label>
+    <label for="${inkId}">ສີຕົວໜັງສື<input id="${inkId}" type="color" data-status-ink value="${ink}"></label>
+    <span class="badge status-swatch" id="${previewId}" style="background:${bg};color:${ink}">ຕົວຢ່າງ</span>
+    <small class="status-color-message" role="status" hidden>${statusInkError}</small>
+  </div>`;
+}
+function previewStatusColors(el){
+  const bg=statusDarkColor(el.querySelector("[data-status-bg]").value),ink=el.querySelector("[data-status-ink]").value,ok=statusContrast(bg,ink)>=4.5;
+  const preview=el.querySelector(".status-swatch");
+  preview.style.backgroundColor=bg;preview.style.color=ok?ink:statusWhite;
+  el.querySelector(".status-color-message").hidden=ok;
+  return ok;
+}
+function validateStatusColors(root){
+  let ok=true;
+  for(const el of root.querySelectorAll("[data-status-colors]"))if(!previewStatusColors(el)){
+    if(ok)el.querySelector("[data-status-ink]").focus();
+    ok=false;
+  }
+  if(!ok)toast(statusInkError);
+  return ok;
+}
 function statusSettingsMarkup(){
-  return `<section class="card job-status-settings"><h2>ສະຖານະງານ / ບລັອກ</h2><p>ເລືອກສີ ແລະ ບລັອກທີ່ຈະສະແດງຂອງແຕ່ລະສະຖານະ. ທຸກງານຍັງຢູ່ໃນ «ງານທັງໝົດ».</p>
+  return `<section class="card job-status-settings"><h2>ສະຖານະງານ / ບລັອກ</h2><p>ເລືອກສີພື້ນ, ສີຕົວໜັງສື ແລະ ບລັອກຂອງແຕ່ລະສະຖານະ. ຖ້າເລືອກສີພື້ນອ່ອນ ລະບົບຈະປັບໃຫ້ເຂັ້ມຂຶ້ນ.</p>
   <div id="status-settings-list">${S.statuses.map((s,i)=>`<div class="job-status-setting">
     <label class="job-status-name" for="st_n${i}">ຊື່ສະຖານະ<input id="st_n${i}" value="${esc(s.n)}"></label>
-    <label for="st_c${i}">ສີ<input id="st_c${i}" type="color" value="${currentBadgeColors().get(s.n)||"#626e82"}"></label>
+    ${statusColorFields("st_c"+i,"st_ink"+i,currentBadgeColors().get(s.n)||statusBase,badgeInks.get(s.n)||statusWhite,"st_p"+i)}
     <label class="job-status-block" for="st_b${i}">ສະແດງໃນບລັອກ<select id="st_b${i}">${statusBucketOptions(s.bucket||defaultStatusGroup(s.n))}</select></label>
     <details class="job-status-optional"><summary>ລຳດັບ / ລົບ</summary><div class="row">
       <select aria-label="ລຳດັບ" id="st_r${i}">${Array.from({length:21},(_,k)=>`<option value="${k}" ${(s.r||0)===k?"selected":""}>${k===0?"ປົກກະຕິ":k===1?"ລຸ່ມສຸດ":"ລຸ່ມອັນດັບ "+k}</option>`).join("")}</select>
@@ -802,21 +842,22 @@ function statusSettingsMarkup(){
   <div class="row"><button class="btn g" onclick="addSt()">+ ເພີ່ມສະຖານະ</button><button class="btn" id="saveStatuses" onclick="saveSt()">ບັນທຶກສະຖານະ</button></div>
   <div id="newStatusPanel" hidden><h3>ສະຖານະໃໝ່</h3>
     <label for="newStName">ຊື່ສະຖານະ</label><input id="newStName" placeholder="ເຊັ່ນ: ເຄື່ອງມີບັນຫາ">
-    <label for="newStColor">ສີ</label><input id="newStColor" type="color" value="#7a8394">
+    ${statusColorFields("newStColor","newStInk",statusBase,statusWhite,"newStPreview")}
     <label for="newStBucket">ສະແດງໃນບລັອກ</label><select id="newStBucket" required onchange="newStatusReady()">${statusBucketOptions("",true)}</select>
     <p class="detail-empty">ຕ້ອງເລືອກບລັອກກ່ອນບັນທຶກ.</p>
     <div class="row"><button class="btn" id="saveNewStatus" onclick="saveNewSt()" disabled>ບັນທຶກສະຖານະໃໝ່</button><button class="btn g" onclick="cancelNewSt()">ຍົກເລີກ</button></div>
   </div></section>`;
 }
-function addSt(){const panel=$("#newStatusPanel");panel.hidden=false;$("#newStColor").value=newStatusColor();$("#saveStatuses").disabled=true;$("#newStName").focus();panel.scrollIntoView({block:"nearest"});}
+function addSt(){const panel=$("#newStatusPanel");panel.hidden=false;$("#newStColor").value=newStatusColor();$("#newStInk").value=statusWhite;previewStatusColors(panel.querySelector("[data-status-colors]"));$("#saveStatuses").disabled=true;$("#newStName").focus();panel.scrollIntoView({block:"nearest"});}
 function newStatusReady(){$("#saveNewStatus").disabled=!STATUS_BUCKETS.includes($("#newStBucket").value);}
-function cancelNewSt(){$("#newStName").value="";$("#newStColor").value="#7a8394";$("#newStBucket").value="";newStatusReady();$("#newStatusPanel").hidden=true;$("#saveStatuses").disabled=false;}
+function cancelNewSt(){$("#newStName").value="";$("#newStColor").value=statusBase;$("#newStInk").value=statusWhite;$("#newStBucket").value="";newStatusReady();$("#newStatusPanel").hidden=true;$("#saveStatuses").disabled=false;}
 async function saveNewSt(){
   const input=$("#newStName"),bucket=$("#newStBucket").value,n=input.value.trim();if(!STATUS_BUCKETS.includes(bucket))return;
   if(!n){toast("ພິມຊື່ສະຖານະກ່ອນ");input.focus();return;}
+  if(!validateStatusColors($("#newStatusPanel"))||!validateStatusColors($("#status-settings-list")))return;
   const statuses=rd();if(statuses.some(s=>rKey(s.n)===rKey(n))){toast("ມີສະຖານະນີ້ແລ້ວ");return;}
   const button=$("#saveNewStatus");button.disabled=true;
-  const next=[...statuses,{n,c:$("#newStColor").value,r:0,bucket}];
+  const next=[...statuses,{n,c:statusDarkColor($("#newStColor").value),ink:$("#newStInk").value,r:0,bucket}];
   if(await save(()=>setDoc(SH,{statuses:next},{merge:true}))){toast("ບັນທຶກແລ້ວ");if(view==="set"){S=normS({...S,statuses:next});draw();}}
   else if($("#saveNewStatus")===button)newStatusReady();
 }
@@ -854,9 +895,9 @@ async function pushS(p){if(await save(()=>setDoc(SH,p,{merge:true})))toast("ບ�
 async function addL(k){const i=$("#n_"+k),v=i.value.trim();if(!v)return;let it=v;if(k==="colors"){if(S.colors.some(x=>x.n===v))return;it={n:v,c:$("#n_colors_c").value}}else if(S[k].includes(v))return;i.value="";await pushS({[k]:[...S[k],it]});setTimeout(()=>$("#n_"+k)?.focus(),60)}
 const delL=(k,i)=>{const x=S[k][i];if(confirm("ລົບ \""+(typeof x==="string"?x:x.n)+"\" ?"))pushS({[k]:S[k].filter((_,y)=>y!==i)})};
 const topL=(k,i)=>{const a=[...S[k]],[x]=a.splice(i,1);a.unshift(x);pushS({[k]:a})};
-const rd=()=>S.statuses.map((s,i)=>({n:$("#st_n"+i)?.value.trim()||s.n,c:$("#st_c"+i)?.value||s.c,r:$("#st_r"+i)?+$("#st_r"+i).value:(s.r||0),bucket:$("#st_b"+i)?.value||s.bucket||defaultStatusGroup(s.n)}));
+const rd=()=>S.statuses.map((s,i)=>({n:$("#st_n"+i)?.value.trim()||s.n,c:statusDarkColor($("#st_c"+i)?.value||s.c),ink:statusReadableInk(statusDarkColor($("#st_c"+i)?.value||s.c),$("#st_ink"+i)?.value||s.ink),r:$("#st_r"+i)?+$("#st_r"+i).value:(s.r||0),bucket:$("#st_b"+i)?.value||s.bucket||defaultStatusGroup(s.n)}));
 async function saveShop(){const o={};["name","phone","fb","email","addr","logo"].forEach(k=>o[k]=$("#s_"+k).value.trim());pushS(o)}
-const saveSt=()=>pushS({statuses:rd()});
+const saveSt=()=>{if(validateStatusColors($("#status-settings-list")))pushS({statuses:rd()});};
 const delSt=i=>{if(confirm("ລົບສະຖານະນີ້?")){const a=rd();a.splice(i,1);pushS({statuses:a})}};
 const mvSt=(i,d)=>{const a=rd(),k=i+d;if(k<0||k>=a.length)return;[a[i],a[k]]=[a[k],a[i]];pushS({statuses:a})};
 async function reauth(){const u=auth.currentUser,p=$("#c_old").value;if(!p){toast("ໃສ່ລະຫັດຜ່ານປັດຈຸບັນ");return null}try{await reauthenticateWithCredential(u,EmailAuthProvider.credential(u.email,p));return u}catch(e){toast("ລະຫັດຜ່ານປັດຈຸບັນບໍ່ຖືກຕ້ອງ");return null}}
@@ -879,4 +920,4 @@ async function saveQuick(id){const j=jobs.find(x=>x.id===id);if(!j)return;
   if(!ch.length){closeMd();return}
   if(await save(()=>updateDoc(J(id),{...o,log:[...(j.log||[]),{t:new Date().toISOString(),f:ch}]}))){closeMd();await syncQ({...j,...o});toast("ບັນທຶກແລ້ວ")}}
 function savePrefix(){const v=$("#s_prefix").value.trim().toUpperCase();if(!/^[A-Z]{1,6}$/.test(v)){toast("ໃຊ້ຕົວອັກສອນ A-Z 1-6 ຕົວ");return}if(v===S.prefix)return;if(confirm("ປ່ຽນຄຳນຳໜ້າເປັນ "+v+"-xxxxx ? ງານເກົ່າທັງໝົດຈະປ່ຽນຕາມ ເລກລຳດັບຄືເກົ່າ"))pushS({prefix:v})}
-Object.assign(window,{chooseWorkStatus,syncZoneSetting,saveStatusZone,chooseRepairGroup,downloadPreviousMonth,changeDashMonth,setDashLegacy,newStatusReady,cancelNewSt,saveNewSt,filterChoices,pickPreset,removeChosen,addPreset,deletePreset,moveL,markWork,stkCopyT,stkCopy,stkSave,qEdit,saveQuick,savePrefix,stkShare,showQr,saveSvc,ppSet,ppReset,closePv,pvPrint,dz,saveStep,setso,dtg,dall,xCnt,xDl,qt,qa,qac,addPics,rmPic,viewPic,padClear,askTech,setTech,mtAdd,chTech,closeMd,topL,sendLink,go,logout,stat,setq,setfs,fill,tg,saveJob,pr,chSt,saveAcct,delJob,addL,delL,saveShop,saveSt,addSt,delSt,mvSt,chPw,chEm,backup,restore});
+Object.assign(window,{previewStatusColors,chooseWorkStatus,syncZoneSetting,saveStatusZone,chooseRepairGroup,downloadPreviousMonth,changeDashMonth,setDashLegacy,newStatusReady,cancelNewSt,saveNewSt,filterChoices,pickPreset,removeChosen,addPreset,deletePreset,moveL,markWork,stkCopyT,stkCopy,stkSave,qEdit,saveQuick,savePrefix,stkShare,showQr,saveSvc,ppSet,ppReset,closePv,pvPrint,dz,saveStep,setso,dtg,dall,xCnt,xDl,qt,qa,qac,addPics,rmPic,viewPic,padClear,askTech,setTech,mtAdd,chTech,closeMd,topL,sendLink,go,logout,stat,setq,setfs,fill,tg,saveJob,pr,chSt,saveAcct,delJob,addL,delL,saveShop,saveSt,addSt,delSt,mvSt,chPw,chEm,backup,restore});
