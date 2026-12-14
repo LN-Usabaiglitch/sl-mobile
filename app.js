@@ -57,7 +57,7 @@ function qerr(e,pre){if(e.code==="resource-exhausted")quota();else toast(pre+(e.
 $("#lf").onsubmit=async e=>{e.preventDefault();$("#lerr").textContent="";try{await signInWithEmailAndPassword(auth,$("#le").value.trim(),$("#lp").value)}catch(x){$("#lerr").textContent="ອີເມວ ຫຼື ລະຫັດຜ່ານບໍ່ຖືກຕ້ອງ"}};
 onAuthStateChanged(auth,u=>{
   const bt=document.getElementById("boot");if(bt)bt.style.display="none";
-  const buildTag=document.getElementById("login-build");if(buildTag)buildTag.textContent="NEW 14.12.2026 J";
+  const buildTag=document.getElementById("login-build");if(buildTag)buildTag.textContent="NEW 14.12.2026 K";
   unsubs.forEach(f=>f());unsubs=[];
   repairSignedIn=!!u;shopReady=false;loaded=false;monthlySourceReady=false;rawJobs=[];jobs=[];S=normS({});monthlyShown="";
   if(!u){$("#app").style.display="none";$("#login").style.display="flex";refreshMonthlyGate();return}
@@ -68,7 +68,7 @@ onAuthStateChanged(auth,u=>{
 function navDraw(){
   const it=[["jobs","▤","ງານທັງໝົດ"],["dash","▥","ພາບລວມ"],["xls","↓","Excel"],["set","⚙","ຕັ້ງຄ່າ"]],on=(view==="form"||view==="det")?"jobs":view;
   $("#repairMast").innerHTML=`<div class="repair-mark" aria-hidden="true"><img src="sl-mobile-logo.jpeg" alt="" width="38" height="38"></div><div class="repair-mast-name"><strong>${esc(S.name)}</strong><small>ຈັດການງານສ້ອມ</small></div><button class="repair-logout" onclick="logout()">ອອກລະບົບ</button>`;
-  $("#nav").innerHTML=`<h1>${esc(S.name)}</h1><small class="build-tag">NEW 14.12.2026 J</small>`+
+  $("#nav").innerHTML=`<h1>${esc(S.name)}</h1><small class="build-tag">NEW 14.12.2026 K</small>`+
     it.map(([k,icon,label])=>`<button class="${on===k?"on":""}" ${on===k?'aria-current="page"':""} onclick="${k==="jobs"?"chooseRepairGroup('')":"go('"+k+"')"}"><span class="repair-nav-glyph" aria-hidden="true">${icon}</span> <span>${label}</span></button>`).join("")+`<span class="sp"></span><button class="repair-desktop-logout" onclick="logout()">ອອກລະບົບ</button>`;
 }
 function draw(){const draft=view==="det"&&workDirty&&$("#ns")&&$("#tc")?[$("#ns").value,$("#tc").value]:null;navDraw();({dash:vDash,jobs:vJobs,form:vForm,det:vDet,set:vSet,xls:vXls})[view]();if(draft&&$("#ns")&&$("#tc")){for(const [id,v] of [["ns",draft[0]],["tc",draft[1]]]){const el=$("#"+id);if(![...el.options].some(o=>o.value===v))el.add(new Option(v,v));el.value=v}syncZoneChoice()}}
@@ -796,17 +796,33 @@ async function saveNewSt(){
   else if($("#saveNewStatus")===button)newStatusReady();
 }
 
+function makeSettingsCompact(expanded){
+  const root=$("#m"), cards=Array.from(root.children).filter(x=>x.classList.contains("card")&&x.id!=="slSettingsInstall");
+  const list=document.createElement("div");list.id="settingSections";
+  for(const [i,card] of cards.entries()){
+    const heading=card.firstElementChild;
+    const title=heading&&/^(B|H[234])$/.test(heading.tagName)?heading.textContent.trim():"ຕັ້ງຄ່າ";
+    const key=String(i)+":"+title,fold=document.createElement("details"),sum=document.createElement("summary"),content=document.createElement("div");
+    fold.className=card.className+" settings-section";fold.dataset.setting=key;fold.open=expanded.has(key);sum.textContent=title;
+    if(heading&&/^(B|H[234])$/.test(heading.tagName))heading.remove();
+    while(card.firstChild)content.appendChild(card.firstChild);
+    fold.append(sum,content);list.appendChild(fold);card.remove();
+  }
+  root.appendChild(list);
+}
 function vSet(){
+  const expanded=new Set(Array.from(document.querySelectorAll('#settingSections details.settings-section[open]'),el=>el.dataset.setting));
+
   $("#m").innerHTML=`<h2>ຕັ້ງຄ່າ</h2><section class="card" id="slSettingsInstall" hidden>
   <h3>ຕິດຕັ້ງແອັບ SL-Mobile</h3><p>ເພີ່ມແອັບໃສ່ໜ້າຈໍ Android</p>
   <button class="btn" id="slSettingsInstallAction" type="button" onclick="window.SLInstall?.fromSettings()">ຕິດຕັ້ງແອັບ</button>
-  <p id="slSettingsInstallHelp" role="status" hidden>ເປີດໃນ Chrome ແລ້ວກົດ ⋮ → Add to home screen → Install ຫຼື Create shortcut.</p>
   </section><div class="card"><b>ຄຳນຳໜ້າລະຫັດງານ</b><div class="inl" style="margin-top:6px"><input id="s_prefix" value="${esc(S.prefix)}" maxlength="6" oninput="this.value=this.value.replace(/[^A-Za-z]/g,'').toUpperCase();document.getElementById('pf_pv').textContent=(this.value||'..')+'-00001'"><button class="btn" onclick="savePrefix()">ບັນທຶກ</button></div><small style="color:var(--mu)">ຕົວຢ່າງ: <b id="pf_pv">${esc(S.prefix)}-00001</b> — ປ່ຽນແລ້ວ ງານເກົ່າທັງໝົດປ່ຽນຕາມ ເລກລຳດັບຄືເກົ່າ (ປ່ຽນສະເພາະການສະແດງ ບໍ່ແກ້ຂໍ້ມູນເກົ່າ)</small></div><div class="card"><b>ການໃຊ້ໂควตาฟรີ (ປະມານ)</b><div>ອ່ານຂໍ້ມູນວັນນີ້ໃນເຄື່ອງນີ້: <b>${readsToday().toLocaleString()}</b> / ${DAYLIM.toLocaleString()}</div><small style="color:var(--mu)">ນັບສະເພາະເຄື່ອງນີ້ ຕົວເລກຈິງເບິ່ງໄດ້ທີ່ Firebase Console → Firestore → Usage</small></div>${lst("brands","ຍີ່ຫໍ້ໂທລະສັບ")}${lst("issues","ອາການເສຍ / ບໍລິການ")}${lst("conds","ສະພາບເຄື່ອງກ່ອນຮັບ")}${lst("colors","ສີເຄື່ອງ",true)}${lst("foundL","ຜົນກວດຫຼັງແກະເຄື່ອງ (ຂັ້ນຕອນ 2)")}${lst("afterL","ສະພາບຫຼັງສ້ອມສຳເລັດ (ຂັ້ນຕອນ 3)")}${lst("staff","ພະນັກງານ (ຜູ້ຮັບເຄື່ອງ / ຊ່າງ)")}
 ${statusSettingsMarkup()}
 <div class="card"><b>ຂໍ້ມູນຮ້ານ</b><div class="two"><div><label>ຊື່ຮ້ານ</label><input id="s_name" value="${esc(S.name)}"></div><div><label>ເບີໂທ</label><input id="s_phone" value="${esc(S.phone)}"></div><div><label>Facebook</label><input id="s_fb" value="${esc(S.fb)}"></div><div><label>ອີເມວ</label><input id="s_email" value="${esc(S.email)}"></div></div><label>ທີ່ຢູ່</label><input id="s_addr" value="${esc(S.addr)}"><label>ໂລໂກ້ (ຊື່ໄຟລ໌ທີ່ອັບໂຫຼດໄວ້ໃນ GitHub ເຊັ່ນ logo.png)</label><input id="s_logo" value="${esc(S.logo)}"><div class="row" style="margin-top:10px"><button class="btn" onclick="saveShop()">ບັນທຶກ</button></div></div>
 <div class="card"><b>ບັນຊີເຂົ້າລະບົບ</b><label>ລະຫັດຜ່ານປັດຈຸບັນ</label><input id="c_old" type="password"><div class="two"><div><label>ລະຫັດຜ່ານໃໝ່ (6 ຕົວຂຶ້ນໄປ)</label><input id="c_np" type="password"></div><div><label>ອີເມວໃໝ່ (ລະບົບຈະສົ່ງລິ້ງຢືນຢັນ)</label><input id="c_ne" type="email"></div></div><div class="row" style="margin-top:8px"><button class="btn" onclick="chPw()">ປ່ຽນລະຫັດຜ່ານ</button><button class="btn" onclick="chEm()">ປ່ຽນອີເມວ</button></div></div>
 <div class="card"><b>ສຳຮອງ / ກູ້ຄືນຂໍ້ມູນ</b><div class="row" style="margin-top:8px"><button class="btn" onclick="backup()">ດາວໂຫຼດໄຟລ໌ສຳຮອງ (JSON)</button><input type="file" accept=".json" onchange="restore(this.files[0])"></div><p style="color:#667085;font-size:12px">ໄຟລ໌ສຳຮອງມີລະຫັດປົດລັອກເຄື່ອງລູກຄ້າ ເກັບໄວ້ບ່ອນປອດໄພ</p></div>`;
-  window.SLInstall?.render();
+  makeSettingsCompact(expanded);
+  if(window.SLInstall)window.SLInstall.render();
 }
 async function pushS(p){if(await save(()=>setDoc(SH,p,{merge:true})))toast("ບັນທຶກແລ້ວ")}
 async function addL(k){const i=$("#n_"+k),v=i.value.trim();if(!v)return;let it=v;if(k==="colors"){if(S.colors.some(x=>x.n===v))return;it={n:v,c:$("#n_colors_c").value}}else if(S[k].includes(v))return;i.value="";await pushS({[k]:[...S[k],it]});setTimeout(()=>$("#n_"+k)?.focus(),60)}

@@ -175,72 +175,135 @@ body:has(#slInstall:not([hidden])) #login{min-height:calc(100dvh - 53px)}
 #detail-zone-settings>summary{color:#872941;font-weight:700;padding:5px 0}
 .zone-settings-fields select{min-height:41px}.zone-settings-fields button{margin-top:7px}.zone-settings-fields small{display:block;margin-top:5px;color:#725564}
 .zone-status-option:focus-visible,#detail-zone-picker>summary:focus-visible,#detail-zone-settings>summary:focus-visible{outline:2px solid #992442;outline-offset:2px}
+#slSettingsInstall{margin-bottom:10px}
+#settingSections{display:grid;gap:8px;}
+.settings-section{padding:10px 13px;margin:0;border-radius:11px}
+.settings-section>summary{display:flex;align-items:center;justify-content:space-between;gap:9px;list-style:none;cursor:pointer;color:#552333;min-height:34px;font-weight:700}
+.settings-section>summary::-webkit-details-marker{display:none}
+.settings-section>summary::after{content:"＋";font:700 16px/1 system-ui;color:#a32237;flex:none}
+.settings-section[open]>summary::after{content:"−"}
+.settings-section[open]>summary{padding-bottom:7px;border-bottom:1px solid #efdee4;margin-bottom:8px}
+.settings-section>summary:focus-visible{outline:2px solid #a32237;outline-offset:3px;border-radius:5px}
+.settings-section>div{min-width:0;overflow-wrap:anywhere}
 </style>
+<script>if(typeof window.globalThis==="undefined")window.globalThis=window;</script><meta name="compat-build" content="20261214k">
 </head><body>
 <div id="slIntro" aria-label="SL-Mobile" hidden>
   <div><div class="sl-intro-art"><span class="sl-intro-orbit" aria-hidden="true"></span><svg class="sl-gear sl-gear-a" aria-hidden="true" viewBox="0 0 100 100"><polygon points="84.00,50.00 94.62,55.87 93.47,61.65 81.41,63.01 79.44,67.00 85.70,77.39 81.82,81.82 70.70,76.97 67.00,79.44 67.22,91.57 61.65,93.47 54.44,83.71 50.00,84.00 44.13,94.62 38.35,93.47 36.99,81.41 33.00,79.44 22.61,85.70 18.18,81.82 23.03,70.70 20.56,67.00 8.43,67.22 6.53,61.65 16.29,54.44 16.00,50.00 5.38,44.13 6.53,38.35 18.59,36.99 20.56,33.00 14.30,22.61 18.18,18.18 29.30,23.03 33.00,20.56 32.78,8.43 38.35,6.53 45.56,16.29 50.00,16.00 55.87,5.38 61.65,6.53 63.01,18.59 67.00,20.56 77.39,14.30 81.82,18.18 76.97,29.30 79.44,33.00 91.57,32.78 93.47,38.35 83.71,45.56" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><circle cx="50" cy="50" r="17" fill="none" stroke="currentColor" stroke-width="4"/></svg><svg class="sl-gear sl-gear-b" aria-hidden="true" viewBox="0 0 100 100"><polygon points="84.00,50.00 94.62,55.87 93.47,61.65 81.41,63.01 79.44,67.00 85.70,77.39 81.82,81.82 70.70,76.97 67.00,79.44 67.22,91.57 61.65,93.47 54.44,83.71 50.00,84.00 44.13,94.62 38.35,93.47 36.99,81.41 33.00,79.44 22.61,85.70 18.18,81.82 23.03,70.70 20.56,67.00 8.43,67.22 6.53,61.65 16.29,54.44 16.00,50.00 5.38,44.13 6.53,38.35 18.59,36.99 20.56,33.00 14.30,22.61 18.18,18.18 29.30,23.03 33.00,20.56 32.78,8.43 38.35,6.53 45.56,16.29 50.00,16.00 55.87,5.38 61.65,6.53 63.01,18.59 67.00,20.56 77.39,14.30 81.82,18.18 76.97,29.30 79.44,33.00 91.57,32.78 93.47,38.35 83.71,45.56" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><circle cx="50" cy="50" r="17" fill="none" stroke="currentColor" stroke-width="4"/></svg><img class="sl-intro-logo" src="sl-mobile-logo.jpeg" alt="SL-Mobile" width="152" height="152"></div>
   <div class="sl-intro-type" aria-hidden="true">SL-MOBILE</div><div class="sl-intro-sub">ລະບົບຈັດການງານສ້ອມ</div></div>
   <button type="button" id="slIntroSkip">ຂ້າມ</button>
 </div>
-<script>
-(() => {
-  const intro=document.getElementById('slIntro'), key='sl-mobile-intro-e1';
-  let seen=false;try{seen=sessionStorage.getItem(key)==='1'}catch(e){}
-  if(seen||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  function finish(){intro.hidden=true;try{sessionStorage.setItem(key,'1')}catch(e){}}
-  intro.hidden=false;
-  intro.addEventListener('animationend',e=>{if(e.target===intro)finish()});
-  document.getElementById('slIntroSkip').addEventListener('click',finish);
-  setTimeout(finish,2350);
+<script>(() => {
+  const intro = document.getElementById("slIntro"), key = "sl-mobile-intro-e1";
+  let seen = false;
+  try {
+    seen = sessionStorage.getItem(key) === "1";
+  } catch (e) {
+  }
+  if (seen || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  function finish() {
+    intro.hidden = true;
+    try {
+      sessionStorage.setItem(key, "1");
+    } catch (e) {
+    }
+  }
+  intro.hidden = false;
+  intro.addEventListener("animationend", (e) => {
+    if (e.target === intro) finish();
+  });
+  document.getElementById("slIntroSkip").addEventListener("click", finish);
+  setTimeout(finish, 2350);
 })();
 </script>
 <div id="boot" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;font:16px sans-serif;color:#12306b;background:#f3f5f9;z-index:50;padding:20px">ກຳລັງໂຫຼດ…</div>
-<script>
-function bootErr(m){var b=document.getElementById("boot");if(b&&b.style.display!=="none"){b.dataset.err=1;b.innerHTML="⚠️ ເປີດລະບົບບໍ່ໄດ້<br><small>"+String(m).replace(/</g,"&lt;")+"</small><br><br><small>ລອງ: ເປີດໃນແທັບສ່ວນຕົວ (Private) ຫຼື ລ້າງຂໍ້ມູນເວັບໄຊຂອງ Safari ແລ້ວເປີດໃໝ່<br>ແລະກວດວ່າອັບໂຫຼດໄຟລ໌ຄົບທຸກໄຟລ໌</small>"}}
-addEventListener("error",function(e){bootErr(e.message||("ໂຫຼດໄຟລ໌ບໍ່ໄດ້: "+((e.target&&(e.target.src||e.target.href))||"")))},true);
-addEventListener("unhandledrejection",function(e){bootErr(e.reason&&e.reason.message||e.reason)});
-setTimeout(function(){var b=document.getElementById("boot");if(b&&b.style.display!=="none"&&!b.dataset.err)b.insertAdjacentHTML("beforeend","<br><small>ໃຊ້ເວລານານ — ກວດອິນເຕີເນັດ</small>")},8000);
-</script>
-<div class="pwa-area"><aside id="slInstall" aria-label="ຕິດຕັ້ງ SL-Mobile" hidden>
-  <img src="sl-mobile-logo.jpeg" alt="" width="35" height="35"><div class="sl-install-copy"><b>SL-Mobile</b><small>ເພີ່ມແອັບໃສ່ໜ້າຈໍ Android</small></div>
-  <button type="button" id="slInstallAction" class="btn">ວິທີຕິດຕັ້ງ</button><button type="button" id="slInstallClose" aria-label="ປິດແຖບຕິດຕັ້ງ">×</button>
-  <p id="slInstallHelp" role="status" hidden>ເປີດໃນ Chrome ແລ້ວກົດ ⋮ → Add to home screen → Install ຫຼື Create shortcut.</p>
-</aside>
-<script>
-(() => {
-  if(!(/Android/i.test(navigator.userAgent)||navigator.userAgentData?.platform==="Android"))return;
-  const standalone=matchMedia("(display-mode: standalone)"),bar=document.getElementById("slInstall");
-  const action=document.getElementById("slInstallAction"),help=document.getElementById("slInstallHelp");
-  let pending=null,installed=standalone.matches||navigator.standalone===true,dismissed=false,busy=false;
-  try{dismissed=sessionStorage.getItem("sl-install-dismissed")==="1";}catch(e){}
-  const render=()=>{
-    bar.hidden=installed||dismissed;action.textContent=pending?"ຕິດຕັ້ງ":"ວິທີຕິດຕັ້ງ";action.disabled=busy;
-    const section=document.getElementById("slSettingsInstall"),button=document.getElementById("slSettingsInstallAction");
-    if(section)section.hidden=installed;
-    if(button)button.disabled=busy;
-  };
-  addEventListener("beforeinstallprompt",e=>{e.preventDefault();pending=e;help.hidden=true;render();});
-  addEventListener("appinstalled",()=>{installed=true;pending=null;render();});
-  standalone.addEventListener?.("change",e=>{if(e.matches){installed=true;render();}});
-  document.getElementById("slInstallClose").onclick=()=>{dismissed=true;try{sessionStorage.setItem("sl-install-dismissed","1");}catch(e){}render();};
-  async function runInstall(helpTarget){
-    if(busy||installed)return;
-    const request=pending;if(!request){if(helpTarget)helpTarget.hidden=!helpTarget.hidden;return;}
-    pending=null;busy=true;render();
-    try{await request.prompt();const choice=await request.userChoice;
-      if(choice?.outcome==="accepted")installed=true;
-    }catch(e){if(helpTarget)helpTarget.hidden=false;}finally{busy=false;render();}
+<script>function bootErr(m) {
+  var b = document.getElementById("boot");
+  if (b && b.style.display !== "none") {
+    b.dataset.err = 1;
+    b.innerHTML = "⚠️ ເປີດລະບົບບໍ່ໄດ້<br><small>" + String(m).replace(/</g, "&lt;") + "</small><br><br><small>ລອງ: ເປີດໃນແທັບສ່ວນຕົວ (Private) ຫຼື ລ້າງຂໍ້ມູນເວັບໄຊຂອງ Safari ແລ້ວເປີດໃໝ່<br>ແລະກວດວ່າອັບໂຫຼດໄຟລ໌ຄົບທຸກໄຟລ໌</small>";
   }
-  action.onclick=()=>runInstall(help);
-  window.SLInstall={render,fromSettings:()=>runInstall(document.getElementById("slSettingsInstallHelp"))};
+}
+addEventListener("error", function(e) {
+  bootErr(e.message || "ໂຫຼດໄຟລ໌ບໍ່ໄດ້: " + (e.target && (e.target.src || e.target.href) || ""));
+}, true);
+addEventListener("unhandledrejection", function(e) {
+  bootErr(e.reason && e.reason.message || e.reason);
+});
+setTimeout(function() {
+  var b = document.getElementById("boot");
+  if (b && b.style.display !== "none" && !b.dataset.err) b.insertAdjacentHTML("beforeend", "<br><small>ໃຊ້ເວລານານ — ກວດອິນເຕີເນັດ</small>");
+}, 8e3);
+</script>
+<script id="direct-native-install">(() => {
+  const ua = navigator.userAgent || "";
+  const platform = navigator.userAgentData && navigator.userAgentData.platform;
+  if (!(/Android/i.test(ua) || /Android/i.test(platform || "")) || /iPhone|iPad|iPod/i.test(ua)) return;
+  const mode = window.matchMedia("(display-mode: standalone), (display-mode: minimal-ui), (display-mode: fullscreen)");
+  let pending = null, busy = false, installed = mode.matches || navigator.standalone === true;
+  function markInstalled() {
+    installed = true;
+    pending = null;
+    render();
+  }
+  function render() {
+    const section = document.getElementById("slSettingsInstall"), button = document.getElementById("slSettingsInstallAction");
+    if (section) section.hidden = !pending || installed;
+    if (button) button.disabled = busy;
+  }
+  window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    if (mode.matches) return;
+    installed = false;
+    pending = event;
+    render();
+  });
+  window.addEventListener("appinstalled", markInstalled);
+  if (typeof mode.addEventListener === "function") mode.addEventListener("change", (event) => {
+    if (event.matches) markInstalled();
+  });
+  async function install() {
+    if (!pending || busy || installed) return;
+    const request = pending;
+    pending = null;
+    busy = true;
+    render();
+    try {
+      const result = await request.prompt();
+      const choice = result && result.outcome ? result : await request.userChoice;
+      if (choice && choice.outcome === "accepted") markInstalled();
+    } catch (_) {
+    } finally {
+      busy = false;
+      render();
+    }
+  }
+  window.SLInstall = { render, fromSettings: install };
   render();
-  if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js",{scope:"./",updateViaCache:"none"}).catch(()=>{});
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js", { scope: "./", updateViaCache: "none" }).catch(() => {
+  });
 })();
 </script>
-</div>
 <div id="login" style="display:none"><form class="card" id="lf"><h2>SL-Mobile <small id="login-build" class="build-tag"></small></h2><label>ອີເມວ</label><input id="le" type="email" autocomplete="username" required><label>ລະຫັດຜ່ານ</label><input id="lp" type="password" autocomplete="current-password" required><button class="btn" style="width:100%;margin-top:12px">ເຂົ້າສູ່ລະບົບ</button><p id="lerr" style="color:#c0392b"></p></form></div>
 <div id="app" style="display:none"><header class="repair-mast" id="repairMast"></header><nav id="nav" aria-label="ເມນູຫຼັກ"></nav><main id="m"></main></div>
 <div id="monthlyGate" role="dialog" aria-modal="true" aria-labelledby="monthTitle" hidden></div>
 <div id="toast"></div>
-<script type="module" src="app.js?v=20261214j"></script>
+<aside id="browser-help" role="status" hidden style="position:fixed;left:12px;right:12px;bottom:12px;z-index:3000;margin:auto;max-width:440px;border:1px solid #dfccd2;border-radius:14px;background:white;color:#57263a;padding:12px;text-align:left;font:14px/1.5 system-ui;box-shadow:0 6px 20px #32172433"><b>ຖ້າເປີດໜ້ານີ້ບໍ່ໄດ້</b><div style="margin:3px 0 7px">ເປີດລິ້ງນີ້ໃນ Chrome ຫຼື Safari ທີ່ອັບເດດແລ້ວ.</div><a id="browser-help-chrome" href="intent://ln-usabaiglitch.github.io/sl-mobile/#Intent;scheme=https;package=com.android.chrome;end" hidden style="display:inline-block;color:#74223c;margin-right:12px">ເປີດໃນ Chrome</a><a href="https://ln-usabaiglitch.github.io/sl-mobile/" style="color:#74223c">ລິ້ງໂດຍກົງ</a> <button type="button" id="browser-help-close" style="float:right;background:#fff;border:1px solid #d7bcc6;border-radius:6px">ປິດ</button></aside>
+ <noscript><div style="padding:14px"><a href="https://ln-usabaiglitch.github.io/sl-mobile/">ເປີດໃນ Chrome ຫຼື Safari</a></div></noscript>
+ <script id="browser-compat-help">
+ (function(){
+  var box=document.getElementById('browser-help'),closed=false;
+  var chrome=document.getElementById('browser-help-chrome');
+  if(/Android/i.test(navigator.userAgent||''))chrome.hidden=false;
+  function inUse(id){var e=document.getElementById(id);return !!(e&&!e.classList.contains('hide')&&window.getComputedStyle(e).display!=='none');}
+  function show(){if(!closed&&!inUse('app')&&!inUse('login'))box.hidden=false;}
+  document.getElementById('browser-help-close').onclick=function(){closed=true;box.hidden=true;};
+  window.addEventListener('error',function(e){if(e.error&&e.error.name==='SyntaxError'||e.target&&e.target.id==='compat-entry')show();},true);
+  window.setTimeout(show,11000);
+  if(typeof MutationObserver==='function'){var observer=new MutationObserver(function(){if(inUse('app')||inUse('login'))box.hidden=true;});
+    ['app','login'].forEach(function(id){var e=document.getElementById(id);if(e)observer.observe(e,{attributes:true,attributeFilter:['style','class']});});
+  }
+ })();
+ </script>
+<script type="module" id="compat-entry" src="compat-app.js?v=20261214k"></script>
 </body></html>
