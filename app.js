@@ -56,7 +56,7 @@ function qerr(e,pre){if(e.code==="resource-exhausted")quota();else toast(pre+(e.
 $("#lf").onsubmit=async e=>{e.preventDefault();$("#lerr").textContent="";try{await signInWithEmailAndPassword(auth,$("#le").value.trim(),$("#lp").value)}catch(x){$("#lerr").textContent="ອີເມວ ຫຼື ລະຫັດຜ່ານບໍ່ຖືກຕ້ອງ"}};
 onAuthStateChanged(auth,u=>{
   const bt=document.getElementById("boot");if(bt)bt.style.display="none";
-  const buildTag=document.getElementById("login-build");if(buildTag)buildTag.textContent="NEW 14.12.2026 F";
+  const buildTag=document.getElementById("login-build");if(buildTag)buildTag.textContent="NEW 14.12.2026 G";
   unsubs.forEach(f=>f());unsubs=[];
   repairSignedIn=!!u;shopReady=false;loaded=false;monthlySourceReady=false;rawJobs=[];jobs=[];S=normS({});monthlyShown="";
   if(!u){$("#app").style.display="none";$("#login").style.display="flex";refreshMonthlyGate();return}
@@ -67,7 +67,7 @@ onAuthStateChanged(auth,u=>{
 function navDraw(){
   const it=[["jobs","▤","ງານທັງໝົດ"],["dash","▥","ພາບລວມ"],["xls","↓","Excel"],["set","⚙","ຕັ້ງຄ່າ"]],on=(view==="form"||view==="det")?"jobs":view;
   $("#repairMast").innerHTML=`<div class="repair-mark" aria-hidden="true"><img src="sl-mobile-logo.jpeg" alt="" width="38" height="38"></div><div class="repair-mast-name"><strong>${esc(S.name)}</strong><small>ຈັດການງານສ້ອມ</small></div><button class="repair-logout" onclick="logout()">ອອກລະບົບ</button>`;
-  $("#nav").innerHTML=`<h1>${esc(S.name)}</h1><small class="build-tag">NEW 14.12.2026 F</small>`+
+  $("#nav").innerHTML=`<h1>${esc(S.name)}</h1><small class="build-tag">NEW 14.12.2026 G</small>`+
     it.map(([k,icon,label])=>`<button class="${on===k?"on":""}" ${on===k?'aria-current="page"':""} onclick="${k==="jobs"?"chooseRepairGroup('')":"go('"+k+"')"}"><span class="repair-nav-glyph" aria-hidden="true">${icon}</span> <span>${label}</span></button>`).join("")+`<span class="sp"></span><button class="repair-desktop-logout" onclick="logout()">ອອກລະບົບ</button>`;
 }
 function draw(){const draft=view==="det"&&workDirty&&$("#ns")&&$("#tc")?[$("#ns").value,$("#tc").value]:null;navDraw();({dash:vDash,jobs:vJobs,form:vForm,det:vDet,set:vSet,xls:vXls})[view]();if(draft&&$("#ns")&&$("#tc")){for(const [id,v] of [["ns",draft[0]],["tc",draft[1]]]){const el=$("#"+id);if(![...el.options].some(o=>o.value===v))el.add(new Option(v,v));el.value=v}}}
@@ -104,7 +104,7 @@ function sortJ(L){const rk=n=>{const t=S.statuses.find(x=>x.n===n);return t&&t.r
 const RPICK="ລູກຄ້າມາຮັບແລ້ວ",RCANCEL="ຍົກເລີກ";
 const rKey=s=>String(s??"").normalize("NFC").replace(/[\s·.,:;()\/—–-]+/g,"");
 const PICKED_KEYS=new Set([RPICK,"ລູກຄ້າມາຮັບເຄື່ອງແລ້ວ","ລູກຄ້າຮັບແລ້ວ","ลูกค้ามารับแล้ว","ลูกค้ารับเครื่องแล้ว","ลูกค้ามารับเครื่องแล้ว"].map(rKey));
-const COMPLETE_KEYS=new Set(["ສ້ອມແລ້ວ","ສ້ອມສຳເລັດ","ສ້ອມສຳເລັດແລ້ວ","ซ่อมเสร็จ","ซ่อมเสร็จแล้ว","ซ่อมสำเร็จ"].map(rKey));
+const COMPLETE_KEYS=new Set(["ສ້ອມແລ້ວ","ສ້ອມສຳເລັດ","ສ້ອມສຳເລັດແລ້ວ","ແປງແລ້ວ","ແປງສຳເລັດ","ແປງສຳເລັດແລ້ວ","แปงแล้ว","แปลงแล้ว","ซ่อมเสร็จ","ซ่อมเสร็จแล้ว","ซ่อมสำเร็จ"].map(rKey));
 const READY_KEYS=new Set([
   ...["ພ້ອມໃຫ້ລູກຄ້າມາຮັບ","ພ້ອມໃຫ້ລູກຄ້າມາຮັບເຄື່ອງ","ພ້ອມຮັບເຄື່ອງ","ພ້ອມຮັບ",
       "พร้อมให้ลูกค้ามารับ","พร้อมให้ลูกค้ามารับเครื่อง","พร้อมรับเครื่อง","พร้อมรับ"].flatMap(a=>
@@ -114,7 +114,7 @@ const READY_KEYS=new Set([
 const RG={
   all:{title:"ງານທັງໝົດ",note:"ລາຍຊື່ລູກຄ້າທຸກງານ",color:"#315abb"},
   active:{title:"ຍັງບໍ່ສຳເລັດ",note:"ກຳລັງສ້ອມ · ລໍອາໄຫຼ່ · ລໍລູກຄ້າຕອບ · ສ້ອມບໍ່ໄດ້",color:"#986016"},
-  complete:{title:"ສ້ອມແລ້ວ",note:"ຍັງບໍ່ຂຶ້ນສະຖານະພ້ອມຮັບ",color:"#89631b"},
+  complete:{title:"ສ້ອມແລ້ວ",note:"ລໍລູກຄ້າມາຮັບ · ຍັງບໍ່ໄດ້ໝາຍວ່າພ້ອມຮັບ",color:"#89631b"},
   ready:{title:"ພ້ອມໃຫ້ລູກຄ້າມາຮັບ",note:"ລວມເຄື່ອງທີ່ແຈ້ງແລ້ວ",color:"#0c7862"},
   picked:{title:"ລູກຄ້າຮັບແລ້ວ",note:"ສົ່ງຄືນເຄື່ອງແລ້ວ",color:"#6149a4"}
 };
