@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="lo"><head><meta charset="utf-8"><title>SL-Mobile</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="sl-mobile-ui" content="red-20261214">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Lao:wght@400;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css?v=20261209c">
@@ -60,6 +61,38 @@
 @keyframes slLogoIn{from{opacity:0;transform:scale(.88)}to{opacity:1;transform:scale(1)}}
 @keyframes slIntroLife{0%,84%{opacity:1;visibility:visible}100%{opacity:0;visibility:hidden}}
 @media(prefers-reduced-motion:reduce){#slIntro{display:none!important;animation:none}}
+
+/* Red brand theme; keep each status badge and the blue All tile independent. */
+:root{--bg:#f9f5f5;--tx:#312126;--pr2:#a32237;--bd:#e8dadd;--repair-ink:#3d2028;--repair-deep:#72182b;--repair-line:#e9dadd}
+body{background:#f9f5f5}
+#nav{background:#681626}
+#nav button.on{background:#861e34}
+.btn:not(.g):not(.r){background:#a32237}
+.repair-kicker{color:#98293e}
+.repair-section>p,.repair-tile small{color:#665059}
+.repair-tile[data-group=active]{background:linear-gradient(115deg,#611324,#a62a42);border-color:#7b2033;box-shadow:0 6px 16px #84243f33}
+.repair-tile[data-group=active] small,.repair-tile[data-group=active] .repair-tile-head,.repair-tile[data-group=active] .repair-glyph,.repair-tile[data-group=active] .repair-arrow{color:#ffe0e6}
+.repair-view .repair-new{background:#a32237;color:white;border-color:#a32237}
+.repair-view .repair-new:hover{background:#83182c}
+.repair-back{color:#861e34}
+.repair-section input,.repair-section select{border-color:#e4d3d8}
+.repair-row:hover{background:#fff5f7}.repair-meta b{color:#942c42}
+.repair-title strong{background:#f6e2e7;color:#812139}
+#monthlyGate:not([hidden]){background:radial-gradient(ellipse at 60% 25%,#f7e1e7,#faf5f7 70%)}
+.month-card{border-color:#ead8de;box-shadow:0 15px 38px #81213c24}
+.month-symbol,.month-count{background:#f8e6ec;color:#812139}
+.month-card #monthDownload{background:#a32237}
+#slIntro{background:radial-gradient(ellipse at 50% 43%,#8f2e42 0,#4e1426 46%,#270d18 100%)}
+.sl-intro-orbit{border-color:#efd1d45c;border-top-color:#ffe1cd;border-right-color:#ef9bab}.sl-gear{color:#ffd6df}
+.sl-intro-sub{color:#f4ced8}#slIntroSkip{border-color:#d89ba9;background:#571726}
+@media(max-width:710px){
+ .repair-mast{background:#681626;border-color:#973245}
+ .repair-mast-name small{color:#f7cfda}
+ .repair-logout{border-color:#bc7689}
+ #nav{background:#fff;border-color:#eedde2;box-shadow:0 -4px 13px #81213916}
+ #nav button{color:#674450}
+ #nav button.on{background:#fae8ee;color:#8a2038}
+}
 </style>
 </head><body>
 <div id="slIntro" aria-label="SL-Mobile" hidden>
