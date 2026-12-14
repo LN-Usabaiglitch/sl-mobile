@@ -57,7 +57,7 @@ function qerr(e,pre){if(e.code==="resource-exhausted")quota();else toast(pre+(e.
 $("#lf").onsubmit=async e=>{e.preventDefault();$("#lerr").textContent="";try{await signInWithEmailAndPassword(auth,$("#le").value.trim(),$("#lp").value)}catch(x){$("#lerr").textContent="ອີເມວ ຫຼື ລະຫັດຜ່ານບໍ່ຖືກຕ້ອງ"}};
 onAuthStateChanged(auth,u=>{
   const bt=document.getElementById("boot");if(bt)bt.style.display="none";
-  const buildTag=document.getElementById("login-build");if(buildTag)buildTag.textContent="NEW 14.12.2026 I";
+  const buildTag=document.getElementById("login-build");if(buildTag)buildTag.textContent="NEW 14.12.2026 J";
   unsubs.forEach(f=>f());unsubs=[];
   repairSignedIn=!!u;shopReady=false;loaded=false;monthlySourceReady=false;rawJobs=[];jobs=[];S=normS({});monthlyShown="";
   if(!u){$("#app").style.display="none";$("#login").style.display="flex";refreshMonthlyGate();return}
@@ -68,16 +68,16 @@ onAuthStateChanged(auth,u=>{
 function navDraw(){
   const it=[["jobs","▤","ງານທັງໝົດ"],["dash","▥","ພາບລວມ"],["xls","↓","Excel"],["set","⚙","ຕັ້ງຄ່າ"]],on=(view==="form"||view==="det")?"jobs":view;
   $("#repairMast").innerHTML=`<div class="repair-mark" aria-hidden="true"><img src="sl-mobile-logo.jpeg" alt="" width="38" height="38"></div><div class="repair-mast-name"><strong>${esc(S.name)}</strong><small>ຈັດການງານສ້ອມ</small></div><button class="repair-logout" onclick="logout()">ອອກລະບົບ</button>`;
-  $("#nav").innerHTML=`<h1>${esc(S.name)}</h1><small class="build-tag">NEW 14.12.2026 I</small>`+
+  $("#nav").innerHTML=`<h1>${esc(S.name)}</h1><small class="build-tag">NEW 14.12.2026 J</small>`+
     it.map(([k,icon,label])=>`<button class="${on===k?"on":""}" ${on===k?'aria-current="page"':""} onclick="${k==="jobs"?"chooseRepairGroup('')":"go('"+k+"')"}"><span class="repair-nav-glyph" aria-hidden="true">${icon}</span> <span>${label}</span></button>`).join("")+`<span class="sp"></span><button class="repair-desktop-logout" onclick="logout()">ອອກລະບົບ</button>`;
 }
-function draw(){const draft=view==="det"&&workDirty&&$("#ns")&&$("#tc")?[$("#ns").value,$("#tc").value]:null;navDraw();({dash:vDash,jobs:vJobs,form:vForm,det:vDet,set:vSet,xls:vXls})[view]();if(draft&&$("#ns")&&$("#tc")){for(const [id,v] of [["ns",draft[0]],["tc",draft[1]]]){const el=$("#"+id);if(![...el.options].some(o=>o.value===v))el.add(new Option(v,v));el.value=v}}}
+function draw(){const draft=view==="det"&&workDirty&&$("#ns")&&$("#tc")?[$("#ns").value,$("#tc").value]:null;navDraw();({dash:vDash,jobs:vJobs,form:vForm,det:vDet,set:vSet,xls:vXls})[view]();if(draft&&$("#ns")&&$("#tc")){for(const [id,v] of [["ns",draft[0]],["tc",draft[1]]]){const el=$("#"+id);if(![...el.options].some(o=>o.value===v))el.add(new Option(v,v));el.value=v}syncZoneChoice()}}
 function refresh(){
   navDraw();
   if(view==="form")return;
   if(view==="xls"){xCnt();return}
   if(view==="set"&&$("#newStatusPanel")&&!$("#newStatusPanel").hidden)return;
-  if(view==="det"&&(dirty||workDirty))return;
+  if(view==="det"&&(dirty||workDirty||zoneSaving))return;
   if(view==="jobs"&&($("#tb")||$("#repairTiles"))){rows();return}
   const a=document.activeElement;
   if(view==="det"&&a&&$("#m").contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;
@@ -501,6 +501,70 @@ function finishDetailEdit(part,id,patch){
   }
   detailEdits.delete(part);dirty=detailEdits.size>0;
 }
+let zoneSaving=false;
+const zoneName=k=>k==="cancelled"?"ສະເພາະງານທັງໝົດ":RG[k]?.title||"";
+function zoneChoices(current){
+  const all=[...new Set([...S.statuses.map(x=>x.n),current].filter(Boolean))];
+  return STATUS_BUCKETS.map(k=>{
+    const names=all.filter(n=>rStatusGroup(n)===k);if(!names.length)return "";
+    return `<section class="zone-option-group"><h3>${zoneName(k)} <small>${names.length}</small></h3>
+    <div class="zone-option-list">${names.map(n=>`<button type="button" class="zone-status-option" aria-pressed="${n===current}" data-status="${esc(n)}" onclick="chooseWorkStatus(this.dataset.status)">${repairBadge(n)}${n===current?'<span aria-hidden="true">✓</span>':""}</button>`).join("")}</div></section>`;
+  }).join("");
+}
+function workStatusPicker(j){
+  const current=j.status,target=S.statuses.some(x=>x.n===current)?current:S.statuses[0]?.n;
+  return `<div class="zone-picker"><span class="zone-picker-label">ສະຖານະ</span>
+    <select id="ns" hidden tabindex="-1" aria-hidden="true">${opts(S.statuses.map(x=>x.n),current,"— ເລືອກ —")}</select>
+    <details id="detail-zone-picker" data-detail-fold><summary id="zoneWorkSwitch"><span id="zonePickedLabel">${repairBadge(current)}</span><span class="zone-open-label">ເລືອກສະຖານະ <b aria-hidden="true">▾</b></span></summary>
+      <div class="zone-panel">
+        <div id="zoneWorkGroups">${zoneChoices(current)}</div>
+        <details id="detail-zone-settings" data-detail-fold><summary>⚙ ຕັ້ງຄ່າໂຊນ</summary>
+          <div class="zone-settings-fields"><label for="zoneSettingsStatus">ສະຖານະ</label>
+          <select id="zoneSettingsStatus" onchange="syncZoneSetting()">${opts(S.statuses.map(x=>x.n),target,"— ເລືອກ —")}</select>
+          <label for="zoneSettingsBucket">ເລືອກໂຊນໃໝ່</label>
+          <select id="zoneSettingsBucket">${statusBucketOptions(rStatusGroup(target))}</select>
+          <button type="button" class="btn g" id="zoneSettingsSave" onclick="saveStatusZone()" ${target?"":"disabled"}>ບັນທຶກໂຊນ</button>
+          <small>ປ່ຽນບລັອກຂອງສະຖານະນີ້ · ບໍ່ປ່ຽນສະຖານະຂອງງານນີ້</small></div>
+        </details>
+      </div>
+    </details></div>`;
+}
+function syncZoneChoice(){
+  const current=$("#ns")?.value;if(current===undefined)return;
+  $("#zonePickedLabel").innerHTML=repairBadge(current);
+  $("#zoneWorkGroups").innerHTML=zoneChoices(current);
+}
+function chooseWorkStatus(v){
+  const ns=$("#ns");if(!ns||![...ns.options].some(x=>x.value===v))return;
+  ns.value=v;markWork();syncZoneChoice();
+  const target=$("#zoneSettingsStatus");if(target&&[...target.options].some(o=>o.value===v)){target.value=v;syncZoneSetting();}
+  $("#detail-zone-picker").open=false;$("#zoneWorkSwitch").focus({preventScroll:true});
+}
+function syncZoneSetting(){
+  const st=$("#zoneSettingsStatus")?.value;if(st&&$("#zoneSettingsBucket"))$("#zoneSettingsBucket").value=rStatusGroup(st);
+  if($("#zoneSettingsSave"))$("#zoneSettingsSave").disabled=!st||zoneSaving;
+}
+async function saveStatusZone(){
+  const n=$("#zoneSettingsStatus")?.value,bucket=$("#zoneSettingsBucket")?.value,button=$("#zoneSettingsSave");
+  if(zoneSaving||!n||!STATUS_BUCKETS.includes(bucket)||!button)return;
+  if(rStatusGroup(n)===bucket){toast("ບໍ່ມີການປ່ຽນໂຊນ");return;}
+  zoneSaving=true;button.disabled=true;const id=cur;let next;
+  try{
+    const ok=await save(()=>runTransaction(fdb,async tx=>{
+      const snap=await tx.get(SH),source=snap.exists()?snap.data()?.statuses:null;
+      const list=Array.isArray(source)?source:S.statuses;
+      let found=false;
+      next=list.map(s=>{if(rKey(tn(s.n))!==rKey(n))return s;found=true;return{...s,bucket};});
+      if(!found)throw Error("ບໍ່ພົບສະຖານະ");
+      tx.set(SH,{statuses:next},{merge:true});
+    }));
+    if(!ok||!next)return;
+    S=normS({...S,statuses:next});
+    if(view==="det"&&cur===id){syncZoneChoice();}
+    toast("ບັນທຶກໂຊນຂອງສະຖານະແລ້ວ");
+  }finally{zoneSaving=false;if($("#zoneSettingsSave")===button)syncZoneSetting();}
+}
+
 function vDet(){
   const j=jobs.find(x=>x.id===cur);if(!j){$("#m").innerHTML="ກຳລັງໂຫຼດ… <button class='btn g' onclick=\"go('jobs')\">ກັບ</button>";return}
   const previous=$("#detail-view");
@@ -521,7 +585,7 @@ function vDet(){
     <section class="card detail-work">
       <div class="detail-heading"><h2>ສະຖານະ / ມອບໝາຍຊ່າງ</h2><span id="work_header_status">${repairBadge(j.status)}</span></div>
       <div id="work_header_tech" class="detail-empty">${j.tech?`🔧 ຊ່າງ: <b>${esc(j.tech)}</b>`:""}</div>
-      <div class="two"><div><label for="ns">ສະຖານະ</label><select id="ns" onchange="markWork()">${opts(S.statuses.map(s=>s.n),j.status,"— ເລືອກ —")}</select></div>
+      <div class="two">${workStatusPicker(j)}
       <div><label for="tc">ຊ່າງຜູ້ເຮັດ</label><select id="tc" onchange="markWork()">${opts(S.staff,j.tech||"","— ບໍ່ມອບໝາຍ —")}</select></div></div>
       <button class="btn detail-work-save" id="work_save" data-job="${id}" onclick="chSt(this.dataset.job)">ບັນທຶກສະຖານະ / ຊ່າງ</button>
     </section>
@@ -773,4 +837,4 @@ async function saveQuick(id){const j=jobs.find(x=>x.id===id);if(!j)return;
   if(!ch.length){closeMd();return}
   if(await save(()=>updateDoc(J(id),{...o,log:[...(j.log||[]),{t:new Date().toISOString(),f:ch}]}))){closeMd();await syncQ({...j,...o});toast("ບັນທຶກແລ້ວ")}}
 function savePrefix(){const v=$("#s_prefix").value.trim().toUpperCase();if(!/^[A-Z]{1,6}$/.test(v)){toast("ໃຊ້ຕົວອັກສອນ A-Z 1-6 ຕົວ");return}if(v===S.prefix)return;if(confirm("ປ່ຽນຄຳນຳໜ້າເປັນ "+v+"-xxxxx ? ງານເກົ່າທັງໝົດຈະປ່ຽນຕາມ ເລກລຳດັບຄືເກົ່າ"))pushS({prefix:v})}
-Object.assign(window,{chooseRepairGroup,downloadPreviousMonth,changeDashMonth,setDashLegacy,newStatusReady,cancelNewSt,saveNewSt,filterChoices,pickPreset,removeChosen,addPreset,deletePreset,moveL,markWork,stkCopyT,stkCopy,stkSave,qEdit,saveQuick,savePrefix,stkShare,showQr,saveSvc,ppSet,ppReset,closePv,pvPrint,dz,saveStep,setso,dtg,dall,xCnt,xDl,qt,qa,qac,addPics,rmPic,viewPic,padClear,askTech,setTech,mtAdd,chTech,closeMd,topL,sendLink,go,logout,stat,setq,setfs,fill,tg,saveJob,pr,chSt,saveAcct,delJob,addL,delL,saveShop,saveSt,addSt,delSt,mvSt,chPw,chEm,backup,restore});
+Object.assign(window,{chooseWorkStatus,syncZoneSetting,saveStatusZone,chooseRepairGroup,downloadPreviousMonth,changeDashMonth,setDashLegacy,newStatusReady,cancelNewSt,saveNewSt,filterChoices,pickPreset,removeChosen,addPreset,deletePreset,moveL,markWork,stkCopyT,stkCopy,stkSave,qEdit,saveQuick,savePrefix,stkShare,showQr,saveSvc,ppSet,ppReset,closePv,pvPrint,dz,saveStep,setso,dtg,dall,xCnt,xDl,qt,qa,qac,addPics,rmPic,viewPic,padClear,askTech,setTech,mtAdd,chTech,closeMd,topL,sendLink,go,logout,stat,setq,setfs,fill,tg,saveJob,pr,chSt,saveAcct,delJob,addL,delL,saveShop,saveSt,addSt,delSt,mvSt,chPw,chEm,backup,restore});

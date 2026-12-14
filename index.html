@@ -158,6 +158,23 @@ body:has(#slInstall:not([hidden])) #login{min-height:calc(100dvh - 53px)}
 #slSettingsInstall h3{margin:0 0 4px;color:#4c1626}
 #slSettingsInstall p{margin:4px 0 8px;color:#6d4d59}
 #slSettingsInstallAction{min-height:42px}
+.zone-picker-label{display:block;color:#765465;font-size:12px;margin-bottom:3px}
+#detail-zone-picker>summary,#detail-zone-settings>summary{list-style:none;cursor:pointer}
+#detail-zone-picker>summary::-webkit-details-marker,#detail-zone-settings>summary::-webkit-details-marker{display:none}
+#detail-zone-picker>summary{display:flex;justify-content:space-between;align-items:center;gap:5px;min-height:42px;padding:5px 7px;border:1px solid #e5cfd6;border-radius:9px;background:white}
+#zonePickedLabel{min-width:0}.zone-open-label{color:#842845;font-size:11px;line-height:1.35;text-align:right}
+.zone-panel{border:1px solid #ead6dc;background:white;border-radius:11px;margin-top:7px;padding:8px}
+.zone-option-group+ .zone-option-group{border-top:1px solid #f0e2e7;margin-top:7px;padding-top:7px}
+.zone-option-group h3{display:flex;align-items:center;gap:5px;font-size:13px;margin:0 0 3px;color:#55283a}
+.zone-option-group h3 small{color:#7a5362;background:#f9edf1;padding:1px 5px;border-radius:8px}
+.zone-option-list{display:flex;gap:4px;flex-wrap:wrap}
+.zone-status-option{font:inherit;min-height:40px;border:1px solid #eedfe5;background:#fff;border-radius:9px;color:#8b2544;padding:4px 5px;cursor:pointer}
+.zone-status-option[aria-pressed="true"]{border-color:#9b2848;background:#fff0f5}
+.zone-status-option .badge{max-width:100%;font-weight:700}
+#detail-zone-settings{margin-top:9px;border-top:1px solid #efdce4;padding-top:7px}
+#detail-zone-settings>summary{color:#872941;font-weight:700;padding:5px 0}
+.zone-settings-fields select{min-height:41px}.zone-settings-fields button{margin-top:7px}.zone-settings-fields small{display:block;margin-top:5px;color:#725564}
+.zone-status-option:focus-visible,#detail-zone-picker>summary:focus-visible,#detail-zone-settings>summary:focus-visible{outline:2px solid #992442;outline-offset:2px}
 </style>
 </head><body>
 <div id="slIntro" aria-label="SL-Mobile" hidden>
@@ -225,5 +242,5 @@ setTimeout(function(){var b=document.getElementById("boot");if(b&&b.style.displa
 <div id="app" style="display:none"><header class="repair-mast" id="repairMast"></header><nav id="nav" aria-label="ເມນູຫຼັກ"></nav><main id="m"></main></div>
 <div id="monthlyGate" role="dialog" aria-modal="true" aria-labelledby="monthTitle" hidden></div>
 <div id="toast"></div>
-<script type="module" src="app.js?v=20261214i"></script>
+<script type="module" src="app.js?v=20261214j"></script>
 </body></html>
