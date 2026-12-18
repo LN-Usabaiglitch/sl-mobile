@@ -297,6 +297,32 @@ body:has(#slInstall:not([hidden])) #login{min-height:calc(100dvh - 53px)}
 @media screen and (max-width:520px){.job-status-setting{grid-template-columns:minmax(0,1fr) minmax(110px,.8fr)}.job-status-block{grid-column:1/-1}}
 </style>
 <script>if(typeof window.globalThis==="undefined")window.globalThis=window;</script><meta name="compat-build" content="20261214n">
+<style id="sl-nav-motion-style">
+#nav[data-sl-motion]{isolation:isolate}
+#nav[data-sl-motion] > button[aria-current="page"]{background:transparent}
+#nav[data-sl-motion]::after{
+  content:"";position:absolute;top:0;left:0;z-index:-1;pointer-events:none;
+  width:var(--sl-nav-w);height:var(--sl-nav-h);
+  transform:translate3d(var(--sl-nav-x),var(--sl-nav-y),0);
+  border-radius:var(--sl-nav-r,10px);
+  background:linear-gradient(105deg,#ae3350,#8b2038);
+  box-shadow:0 2px 9px #48122250,inset 0 0 0 1px #eea4b355
+}
+#nav[data-sl-motion="slide"]::after{
+  transition:transform 280ms cubic-bezier(.22,.72,.22,1),width 280ms cubic-bezier(.22,.72,.22,1),height 280ms cubic-bezier(.22,.72,.22,1)
+}
+@media(max-width:710px){
+  #nav[data-sl-motion]::after{
+    background:linear-gradient(105deg,#f9dce5,#fcecf0);
+    box-shadow:0 1px 5px #9f2d481c,inset 0 0 0 1px #eebdc9
+  }
+}
+@media(prefers-reduced-motion:reduce){#nav[data-sl-motion="slide"]::after{transition:none}}
+@media(forced-colors:active){
+  #nav[data-sl-motion]::after{display:none}
+  #nav[data-sl-motion] > button[aria-current="page"]{background:Highlight;color:HighlightText;forced-color-adjust:none}
+}
+</style>
 </head><body>
 <div id="slIntro" aria-label="SL-Mobile" hidden>
   <div><div class="sl-intro-art"><span class="sl-intro-orbit" aria-hidden="true"></span><svg class="sl-gear sl-gear-a" aria-hidden="true" viewBox="0 0 100 100"><polygon points="84.00,50.00 94.62,55.87 93.47,61.65 81.41,63.01 79.44,67.00 85.70,77.39 81.82,81.82 70.70,76.97 67.00,79.44 67.22,91.57 61.65,93.47 54.44,83.71 50.00,84.00 44.13,94.62 38.35,93.47 36.99,81.41 33.00,79.44 22.61,85.70 18.18,81.82 23.03,70.70 20.56,67.00 8.43,67.22 6.53,61.65 16.29,54.44 16.00,50.00 5.38,44.13 6.53,38.35 18.59,36.99 20.56,33.00 14.30,22.61 18.18,18.18 29.30,23.03 33.00,20.56 32.78,8.43 38.35,6.53 45.56,16.29 50.00,16.00 55.87,5.38 61.65,6.53 63.01,18.59 67.00,20.56 77.39,14.30 81.82,18.18 76.97,29.30 79.44,33.00 91.57,32.78 93.47,38.35 83.71,45.56" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><circle cx="50" cy="50" r="17" fill="none" stroke="currentColor" stroke-width="4"/></svg><svg class="sl-gear sl-gear-b" aria-hidden="true" viewBox="0 0 100 100"><polygon points="84.00,50.00 94.62,55.87 93.47,61.65 81.41,63.01 79.44,67.00 85.70,77.39 81.82,81.82 70.70,76.97 67.00,79.44 67.22,91.57 61.65,93.47 54.44,83.71 50.00,84.00 44.13,94.62 38.35,93.47 36.99,81.41 33.00,79.44 22.61,85.70 18.18,81.82 23.03,70.70 20.56,67.00 8.43,67.22 6.53,61.65 16.29,54.44 16.00,50.00 5.38,44.13 6.53,38.35 18.59,36.99 20.56,33.00 14.30,22.61 18.18,18.18 29.30,23.03 33.00,20.56 32.78,8.43 38.35,6.53 45.56,16.29 50.00,16.00 55.87,5.38 61.65,6.53 63.01,18.59 67.00,20.56 77.39,14.30 81.82,18.18 76.97,29.30 79.44,33.00 91.57,32.78 93.47,38.35 83.71,45.56" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><circle cx="50" cy="50" r="17" fill="none" stroke="currentColor" stroke-width="4"/></svg><img class="sl-intro-logo" src="sl-mobile-logo.jpeg" alt="SL-Mobile" width="152" height="152"></div>
@@ -524,6 +550,41 @@ setTimeout(function() {
   if(motion.addEventListener) motion.addEventListener("change",sync);
   else if(motion.addListener) motion.addListener(sync);
   sync();
+})();
+</script>
+<script id="sl-nav-motion" data-revision="slide-1">
+(() => {
+  const nav=document.getElementById("nav");
+  if(!nav||!window.MutationObserver||!window.requestAnimationFrame||
+     !window.CSS||!CSS.supports("width","var(--sl-nav-w)")||!CSS.supports("isolation","isolate")) return;
+  let frame=0, previous=null, geometry="";
+  const prop=(name,value)=>nav.style.setProperty("--sl-nav-"+name,value);
+  function sync(){
+    frame=0;
+    const buttons=Array.from(nav.children).filter(el=>el.tagName==="BUTTON");
+    const active=buttons.find(el=>el.getAttribute("aria-current")==="page");
+    if(!active||!active.offsetWidth||!active.offsetHeight){
+      nav.removeAttribute("data-sl-motion"); previous=null; geometry=""; return;
+    }
+    // SL rebuilds the nav on refresh; use the tab slot, not the replaced DOM node.
+    const slot=buttons.indexOf(active);
+    const bounds=[active.offsetLeft,active.offsetTop,active.offsetWidth,active.offsetHeight];
+    const radius=getComputedStyle(active).borderTopLeftRadius;
+    const key=bounds.join(":")+":"+radius;
+    if(previous===slot&&geometry===key)return;
+    nav.setAttribute("data-sl-motion",previous!==null&&previous!==slot?"slide":"still");
+    ["x","y","w","h"].forEach((name,i)=>prop(name,bounds[i]+"px"));
+    prop("r",radius);
+    previous=slot; geometry=key;
+  }
+  function schedule(){if(!frame)frame=window.requestAnimationFrame(sync);}
+  new MutationObserver(schedule).observe(nav,{subtree:true,childList:true,attributes:true,attributeFilter:["aria-current","class","hidden"]});
+  if(window.ResizeObserver)new ResizeObserver(schedule).observe(nav);
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(schedule);
+  window.addEventListener("resize",schedule,{passive:true});
+  window.addEventListener("pageshow",schedule);
+  document.addEventListener("visibilitychange",schedule);
+  schedule();
 })();
 </script>
 </body></html>
