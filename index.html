@@ -80,7 +80,6 @@
 <link rel="stylesheet" href="style.css?v=20261209c">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js"><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js"><link rel="modulepreload" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js">
 <!-- SheetJS CE 0.18.5, unchanged upstream distribution; see SHEETJS-LICENSE.txt. -->
-<script src="./xlsx-0.18.5.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 <style>
 .repair-section{padding:18px;margin-top:14px}.repair-section h2,.month-card h2{margin:5px 0 8px;font-size:24px}.repair-section p,.month-card p{margin:0 0 15px;color:#56647a}.repair-kicker{font-size:12px;letter-spacing:.03em;font-weight:700;color:#31527d}
@@ -121,11 +120,11 @@
 }
 
 #slIntro[hidden]{display:none}
-#slIntro{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 43%,#28675b 0,#103b3a 46%,#082729 100%);color:white;text-align:center;padding:20px;animation:slIntroLife 2.25s both}
+#slIntro{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 43%,#28675b 0,#103b3a 46%,#082729 100%);color:white;text-align:center;padding:20px;animation:slIntroLife 1.05s both}
 .sl-intro-art{position:relative;width:228px;height:215px;margin:auto;isolation:isolate}
-.sl-intro-orbit{position:absolute;inset:11px 22px 21px;border-radius:50%;border:1px solid #a3edcc55;border-top:2px solid #dfb38c;border-right:2px solid #a3edcc;animation:slSpin 1.8s ease-in-out both}
+.sl-intro-orbit{position:absolute;inset:11px 22px 21px;border-radius:50%;border:1px solid #a3edcc55;border-top:2px solid #dfb38c;border-right:2px solid #a3edcc;animation:slSpin .95s ease-in-out both}
 .sl-intro-logo{position:absolute;inset:26px 38px auto;width:152px;height:152px;object-fit:cover;border-radius:50%;border:2px solid #f4fffa;box-shadow:0 8px 26px #001b1c80;animation:slLogoIn .55s cubic-bezier(.2,.65,.3,1) both}
-.sl-gear{position:absolute;color:#b2efd3;filter:drop-shadow(0 0 8px #72d5b74d);z-index:-1;animation:slSpin 2.2s cubic-bezier(.22,.76,.32,1) both}
+.sl-gear{position:absolute;color:#b2efd3;filter:drop-shadow(0 0 8px #72d5b74d);z-index:-1;animation:slSpin 1.02s cubic-bezier(.22,.76,.32,1) both}
 .sl-gear-a{width:58px;left:-5px;bottom:9px}.sl-gear-b{width:46px;right:-4px;top:18px;animation-direction:reverse;color:#e9c29c}
 .sl-intro-type{font:800 25px/1.18 system-ui;letter-spacing:.16em;margin:3px 0 4px}.sl-intro-sub{font-size:13px;color:#c2e9d8;letter-spacing:.03em}
 #slIntroSkip{position:absolute;right:max(14px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));padding:8px 11px;min-height:42px;border:1px solid #a1d7c3;background:#173d39;color:white;border-radius:10px;font:inherit;cursor:pointer}
@@ -349,7 +348,7 @@ body:has(#slInstall:not([hidden])) #login{min-height:calc(100dvh - 53px)}
     if (e.target === intro) finish();
   });
   document.getElementById("slIntroSkip").addEventListener("click", finish);
-  setTimeout(finish, 2350);
+  setTimeout(finish, 1150);
 })();
 </script>
 <div id="boot" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;font:16px sans-serif;color:#12306b;background:#f3f5f9;z-index:50;padding:20px">ກຳລັງໂຫຼດ…</div>
@@ -393,13 +392,13 @@ setTimeout(function() {
   }
  })();
  </script>
-<script type="module" id="compat-entry" src="compat-app.js?v=20261214n"></script>
+<script type="module" id="compat-entry" src="compat-app.js?v=sl-lite1"></script>
 <style id="site-snow-style">
 #site-snow{position:fixed;inset:0;width:100%;height:100%;z-index:25;pointer-events:none;contain:strict}
 @media print,(prefers-reduced-motion:reduce){#site-snow{display:none!important}}
 </style>
 <canvas id="site-snow" aria-hidden="true"></canvas>
-<script id="site-snow-runtime" data-revision="slow3">
+<script id="site-snow-runtime" data-revision="lite4">
 (() => {
   "use strict";
   const layer=document.getElementById("site-snow");
@@ -407,23 +406,23 @@ setTimeout(function() {
   let ctx;
   try{ ctx=layer.getContext("2d"); }catch(_){ return; }
   if(!ctx || !window.requestAnimationFrame) return;
-  const FALL=300000, MELT=60000, MIN_FRAME=1000/65, MAX_BANK=8;
+  const FALL=300000, MELT=60000, MAX_BANK=6;
   const ledges="#nav button,#sumtabs button,[role=tab],details>summary,.topbar button,.repair-mast button,#btnAdd,#btnMonPdf,#btnMonImg,#btnMonText,#btnDayPdf,#btnDayImg,#btnDayText,#btnAddProj,#a-project-add-choice";
   const motion=window.matchMedia("(prefers-reduced-motion: reduce)");
   const touch=window.matchMedia("(pointer: coarse)");
   const flakes=[], banks=new WeakMap();
-  let edges=[], width=0, height=0, limit=28, timer=null, last=0, age=0, scan=0, spawnBudget=0, suspended=false;
+  let edges=[], width=0, height=0, limit=28, timer=null, last=0, age=0, scan=0, spawnBudget=0, suspended=false, started=false;
   const rnd=(min,max)=> min+Math.random()*(max-min);
   const mobile=()=>width<=600||touch.matches;
-  const paused=()=>suspended || document.hidden || motion.matches;
+  const paused=()=>!started || suspended || document.hidden || motion.matches;
   function measure(){
     const w=window.innerWidth,h=window.innerHeight;
     if(w!==width||h!==height){
       width=w;height=h;
-      const scale=Math.min(1,Math.sqrt((mobile()?290000:520000)/Math.max(1,w*h)));
+      const scale=Math.min(1,Math.sqrt((mobile()?140000:360000)/Math.max(1,w*h)));
       layer.width=Math.max(1,Math.round(w*scale));layer.height=Math.max(1,Math.round(h*scale));
       ctx.setTransform(layer.width/Math.max(1,w),0,0,layer.height/Math.max(1,h),0,0);
-      limit=mobile()?30:46;
+      limit=mobile()?18:38;
       if(flakes.length>limit+12) flakes.length=limit+12;
     }
   }
@@ -483,7 +482,7 @@ setTimeout(function() {
       else if(p.y>height+16||p.x<-20||p.x>width+20) flakes.splice(i,1);
     }
     if(falling){
-      spawnBudget+=dt*(mobile()?7:10);
+      spawnBudget+=dt*(mobile()?4.5:8);
       while(spawnBudget>=1&&flakes.length<limit){ flakes.push(flake(false,true));spawnBudget--; }
       spawnBudget=Math.min(spawnBudget,1);
     }else spawnBudget=0;
@@ -512,13 +511,13 @@ setTimeout(function() {
     timer=null;
     if(paused()) return;
     // Follow the display refresh rather than updating positions in 50 ms jumps.
-    if(last && now-last<MIN_FRAME){
+    if(last && now-last<(mobile()?30:15)){
       timer=window.requestAnimationFrame(frame);return;
     }
     const elapsed=last?Math.max(0,now-last):0;
     age+=elapsed; last=now;
     measure();
-    if(now>=scan){scanEdges();scan=now+1100;}
+    if(now>=scan){scanEdges();scan=now+1800;}
     const phase=age%(FALL+MELT);
     step(Math.min(.064,elapsed/1000),phase<FALL,generation());
     paint(generation(),phase<FALL?1:Math.max(0,1-(phase-FALL)/MELT));
@@ -549,7 +548,9 @@ setTimeout(function() {
   window.addEventListener("pageshow",()=>{suspended=false;sync();});
   if(motion.addEventListener) motion.addEventListener("change",sync);
   else if(motion.addListener) motion.addListener(sync);
-  sync();
+  const start=()=>window.setTimeout(()=>{started=true;sync();},650);
+  if(document.readyState==="complete") start();
+  else window.addEventListener("load",start,{once:true});
 })();
 </script>
 <script id="sl-nav-motion" data-revision="slide-1">

@@ -643,17 +643,33 @@ function refreshMonthlyGate() {
   if (!shopReady || !monthlySourceReady) $("#monthInfo").textContent = "ກຳລັງໂຫຼດຂໍ້ມູນ…";
   else if (!b.disabled && $("#monthInfo").textContent === "ກຳລັງໂຫຼດຂໍ້ມູນ…") $("#monthInfo").textContent = "";
 }
+let excelPending;
+function loadExcel() {
+  if (window.XLSX) return Promise.resolve(window.XLSX);
+  if (!excelPending) {
+    excelPending = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = new URL("./xlsx-0.18.5.full.min.js", import.meta.url).href;
+      script.onload = () => window.XLSX ? resolve(window.XLSX) : reject(new Error("Excel library unavailable"));
+      script.onerror = () => reject(new Error("Excel download failed"));
+      document.head.append(script);
+    }).catch((error) => {
+      excelPending = undefined;
+      throw error;
+    });
+  }
+  return excelPending;
+}
 async function downloadPreviousMonth() {
   const period = monthNeeded(), info = $("#monthInfo");
   if (!period || !shopReady || !monthlySourceReady || monthlyBusy || S.monthlyReportPeriod === period || !info) return;
-  if (typeof XLSX === "undefined") {
-    info.textContent = "ໂຫຼດ Excel ບໍ່ໄດ້ · ກວດອິນເຕີເນັດແລ້ວລອງໃໝ່";
-    return;
-  }
+  const user = auth.currentUser;
   monthlyBusy = true;
   refreshMonthlyGate();
-  info.textContent = "";
+  info.textContent = "ກຳລັງໂຫຼດ Excel…";
   try {
+    const XLSX = await loadExcel();
+    if (!user || auth.currentUser !== user || !shopReady || !monthlySourceReady || monthNeeded() !== period) return;
     const L = monthJobs(period), book = XLSX.utils.book_new(), header = ["ລະຫັດງານ", "ວັນຮັບເຂົ້າ", "ຊື່ລູກຄ້າ", "ຍີ່ຫໍ້ / ລຸ້ນ", "ສະຖານະ", "ວັນສ້ອມສຳເລັດ", "ວັນຮັບຄືນ"];
     const items = L.map((j) => [
       j.code,
@@ -1744,11 +1760,29 @@ var xCnt = () => {
   const e = $("#x_n");
   if (e) e.textContent = "ພົບ " + xJobs().length + " ງານ";
 };
-function xDl() {
-  if (typeof XLSX === "undefined") {
-    toast("ໂຫຼດເຄື່ອງມື Excel ບໍ່ໄດ້ ກວດອິນເຕີເນັດ");
+let excelExportBusy = false;
+async function xDl() {
+  if (excelExportBusy) return;
+  if (!xJobs().length) {
+    toast("ບໍ່ມີຂໍ້ມູນໃນຊ່ວງນີ້");
     return;
   }
+  const user = auth.currentUser, view = $("#x_m");
+  const range = [view.value, $("#x_f").value, $("#x_t").value].join("|");
+  excelExportBusy = true;
+  try {
+    if (!window.XLSX) toast("ກຳລັງໂຫຼດ Excel…");
+    const XLSX = await loadExcel();
+    if (!user || auth.currentUser !== user || $("#x_m") !== view) return;
+    if (range !== [view.value, $("#x_f").value, $("#x_t").value].join("|")) return;
+    writeSelectedExcel(XLSX);
+  } catch (e) {
+    toast("ດາວໂຫຼດ Excel ບໍ່ສຳເລັດ · ລອງໃໝ່");
+  } finally {
+    excelExportBusy = false;
+  }
+}
+function writeSelectedExcel(XLSX) {
   const L = xJobs(), r = xRange();
   if (!L.length) {
     toast("ບໍ່ມີຂໍ້ມູນໃນຊ່ວງນີ້");
