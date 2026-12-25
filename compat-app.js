@@ -306,15 +306,33 @@ onAuthStateChanged(auth, (u) => {
     refreshMonthlyGate();
   }, (e) => qerr(e, "ອ່ານຂໍ້ມູນບໍ່ໄດ້ (ກວດ Rules/UID): ")));
 });
+
+// Attendance is lazy-loaded to preserve repair operations if its separate module is unavailable.
+var attendanceModule = null;
+function getAttendanceModule(){
+  if(!attendanceModule) attendanceModule=import("./attendance.js?v=20261225a").catch(e=>{attendanceModule=null;throw e});
+  return attendanceModule;
+}
+function vAttendance(){
+  $("#m").innerHTML='<div id="att-root"><p>ກຳລັງໂຫຼດ…</p></div>';
+  const root=$("#att-root");
+  getAttendanceModule().then(a=>{if(view==="attendance"&&root.isConnected)a.mountAttendance(root,fdb)}).catch(()=>{if(root.isConnected)root.textContent="ໂຫຼດລະບົບລົງເວລາບໍ່ໄດ້"});
+}
+function vAttendancePin(){
+  $("#m").innerHTML='<button type="button" class="btn g" onclick="go(\'set\')">← ກັບໄປຕັ້ງຄ່າ</button><div id="att-pin-root"><p>ກຳລັງໂຫຼດ…</p></div>';
+  const root=$("#att-pin-root");
+  getAttendanceModule().then(a=>{if(view==="attendancePin"&&root.isConnected)a.mountPinSettings(root)}).catch(()=>{if(root.isConnected)root.textContent="ໂຫຼດລະບົບລົງເວລາບໍ່ໄດ້"});
+}
+
 function navDraw() {
-  const it = [["jobs", "▤", "ງານທັງໝົດ"], ["dash", "▥", "ພາບລວມ"], ["xls", "↓", "Excel"], ["set", "⚙", "ຕັ້ງຄ່າ"]], on = view === "form" || view === "det" ? "jobs" : view;
+  const it = [["jobs", "▤", "ງານທັງໝົດ"], ["dash", "▥", "ພາບລວມ"], ["attendance", "◷", "ລົງເວລາ"], ["xls", "↓", "Excel"], ["set", "⚙", "ຕັ້ງຄ່າ"]], on = view === "form" || view === "det" ? "jobs" : view === "attendancePin" ? "set" : view;
   $("#repairMast").innerHTML = '<div class="repair-mark" aria-hidden="true"><img src="sl-mobile-logo.jpeg" alt="" width="38" height="38"></div><div class="repair-mast-name"><strong>'.concat(esc2(S.name), '</strong><small>ຈັດການງານສ້ອມ</small></div><button class="repair-logout" onclick="logout()">ອອກລະບົບ</button>');
   $("#nav").innerHTML = "<h1>".concat(esc2(S.name), '</h1><small class="build-tag">NEW 14.12.2026 N</small>') + it.map(([k, icon, label]) => '<button class="'.concat(on === k ? "on" : "", '" ').concat(on === k ? 'aria-current="page"' : "", ' onclick="').concat(k === "jobs" ? "chooseRepairGroup('')" : "go('" + k + "')", '"><span class="repair-nav-glyph" aria-hidden="true">').concat(icon, "</span> <span>").concat(label, "</span></button>")).join("") + '<span class="sp"></span><button class="repair-desktop-logout" onclick="logout()">ອອກລະບົບ</button>';
 }
 function draw() {
   const draft = view === "det" && workDirty && $("#ns") && $("#tc") ? [$("#ns").value, $("#tc").value] : null;
   navDraw();
-  ({ dash: vDash, jobs: vJobs, form: vForm, det: vDet, set: vSet, xls: vXls })[view]();
+  ({ dash: vDash, jobs: vJobs, form: vForm, det: vDet, set: vSet, xls: vXls, attendance: vAttendance, attendancePin: vAttendancePin })[view]();
   if (draft && $("#ns") && $("#tc")) {
     for (const [id, v] of [["ns", draft[0]], ["tc", draft[1]]]) {
       const el = $("#" + id);
@@ -326,7 +344,7 @@ function draw() {
 }
 function refresh() {
   navDraw();
-  if (view === "form") return;
+  if (view === "form" || view === "attendance" || view === "attendancePin") return;
   if (view === "xls") {
     xCnt();
     return;
@@ -1953,6 +1971,7 @@ function vSet() {
   const expanded = new Set(Array.from(document.querySelectorAll("#settingSections details.settings-section[open]"), (el) => el.dataset.setting));
   $("#m").innerHTML = '<h2>ຕັ້ງຄ່າ</h2><section class="card" id="slSettingsInstall">\n  <h3>ຕິດຕັ້ງແອັບ SL-Mobile</h3>\n  <button class="btn" id="slSettingsInstallAction" type="button" onclick="window.SLInstall?.fromSettings()">ຕິດຕັ້ງແອັບ</button>\n  <p id="slInstallStatus" role="status" aria-live="polite" hidden></p>\n  </section><div class="card"><b>ຄຳນຳໜ້າລະຫັດງານ</b><div class="inl" style="margin-top:6px"><input id="s_prefix" value="'.concat(esc2(S.prefix), '" maxlength="6" oninput="this.value=this.value.replace(/[^A-Za-z]/g,\'\').toUpperCase();document.getElementById(\'pf_pv\').textContent=(this.value||\'..\')+\'-00001\'"><button class="btn" onclick="savePrefix()">ບັນທຶກ</button></div><small style="color:var(--mu)">ຕົວຢ່າງ: <b id="pf_pv">').concat(esc2(S.prefix), '-00001</b> — ປ່ຽນແລ້ວ ງານເກົ່າທັງໝົດປ່ຽນຕາມ ເລກລຳດັບຄືເກົ່າ (ປ່ຽນສະເພາະການສະແດງ ບໍ່ແກ້ຂໍ້ມູນເກົ່າ)</small></div><div class="card"><b>ການໃຊ້ໂควตาฟรີ (ປະມານ)</b><div>ອ່ານຂໍ້ມູນວັນນີ້ໃນເຄື່ອງນີ້: <b>').concat(readsToday().toLocaleString(), "</b> / ").concat(DAYLIM.toLocaleString(), '</div><small style="color:var(--mu)">ນັບສະເພາະເຄື່ອງນີ້ ຕົວເລກຈິງເບິ່ງໄດ້ທີ່ Firebase Console → Firestore → Usage</small></div>').concat(lst("brands", "ຍີ່ຫໍ້ໂທລະສັບ")).concat(lst("issues", "ອາການເສຍ / ບໍລິການ")).concat(lst("conds", "ສະພາບເຄື່ອງກ່ອນຮັບ")).concat(lst("colors", "ສີເຄື່ອງ", true)).concat(lst("foundL", "ຜົນກວດຫຼັງແກະເຄື່ອງ (ຂັ້ນຕອນ 2)")).concat(lst("afterL", "ສະພາບຫຼັງສ້ອມສຳເລັດ (ຂັ້ນຕອນ 3)")).concat(lst("staff", "ພະນັກງານ (ຜູ້ຮັບເຄື່ອງ / ຊ່າງ)"), "\n").concat(statusSettingsMarkup(), '\n<div class="card"><b>ຂໍ້ມູນຮ້ານ</b><div class="two"><div><label>ຊື່ຮ້ານ</label><input id="s_name" value="').concat(esc2(S.name), '"></div><div><label>ເບີໂທ</label><input id="s_phone" value="').concat(esc2(S.phone), '"></div><div><label>Facebook</label><input id="s_fb" value="').concat(esc2(S.fb), '"></div><div><label>ອີເມວ</label><input id="s_email" value="').concat(esc2(S.email), '"></div></div><label>ທີ່ຢູ່</label><input id="s_addr" value="').concat(esc2(S.addr), '"><label>ໂລໂກ້ (ຊື່ໄຟລ໌ທີ່ອັບໂຫຼດໄວ້ໃນ GitHub ເຊັ່ນ logo.png)</label><input id="s_logo" value="').concat(esc2(S.logo), '"><div class="row" style="margin-top:10px"><button class="btn" onclick="saveShop()">ບັນທຶກ</button></div></div>\n<div class="card"><b>ບັນຊີເຂົ້າລະບົບ</b><label>ລະຫັດຜ່ານປັດຈຸບັນ</label><input id="c_old" type="password"><div class="two"><div><label>ລະຫັດຜ່ານໃໝ່ (6 ຕົວຂຶ້ນໄປ)</label><input id="c_np" type="password"></div><div><label>ອີເມວໃໝ່ (ລະບົບຈະສົ່ງລິ້ງຢືນຢັນ)</label><input id="c_ne" type="email"></div></div><div class="row" style="margin-top:8px"><button class="btn" onclick="chPw()">ປ່ຽນລະຫັດຜ່ານ</button><button class="btn" onclick="chEm()">ປ່ຽນອີເມວ</button></div></div>\n<div class="card"><b>ສຳຮອງ / ກູ້ຄືນຂໍ້ມູນ</b><div class="row" style="margin-top:8px"><button class="btn" onclick="backup()">ດາວໂຫຼດໄຟລ໌ສຳຮອງ (JSON)</button><input type="file" accept=".json" onchange="restore(this.files[0])"></div><p style="color:#667085;font-size:12px">ໄຟລ໌ສຳຮອງມີລະຫັດປົດລັອກເຄື່ອງລູກຄ້າ ເກັບໄວ້ບ່ອນປອດໄພ</p></div>');
   makeSettingsCompact(expanded);
+  $("#slSettingsInstall").insertAdjacentHTML("afterend", '<section class="card"><h3>ລົງເວລາພະນັກງານ</h3><button class="btn g" onclick="go(\'attendancePin\')">ປ່ຽນລະຫັດລົງເວລາ</button></section>');
   if (window.SLInstall) window.SLInstall.render();
 }
 async function pushS(p) {
