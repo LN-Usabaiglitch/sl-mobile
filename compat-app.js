@@ -314,12 +314,13 @@ function getAttendanceModule(){
   return attendanceModule;
 }
 function vAttendance(){
-  $("#m").innerHTML='<div id="att-root"><p>ກຳລັງໂຫຼດ…</p></div>';
+  $("#m").innerHTML='<div class="att-quickbar"><button type="button" class="btn g" onclick="go(\'attendanceNames\',\'attendance\')">✎ ປ່ຽນຊື່ພະນັກງານ</button><button type="button" class="btn g" onclick="go(\'attendancePin\',\'attendance\')">⚙ ປ່ຽນລະຫັດ</button></div><div id="att-root"><p>ກຳລັງໂຫຼດ…</p></div>';
   const root=$("#att-root");
   getAttendanceModule().then(a=>{if(view==="attendance"&&root.isConnected)a.mountAttendance(root,fdb,S.attendanceNames||{})}).catch(()=>{if(root.isConnected)root.textContent="ໂຫຼດລະບົບລົງເວລາບໍ່ໄດ້"});
 }
 function vAttendancePin(){
-  $("#m").innerHTML='<button type="button" class="btn g" onclick="go(\'set\')">← ກັບໄປຕັ້ງຄ່າ</button><div id="att-pin-root"><p>ກຳລັງໂຫຼດ…</p></div>';
+  const back=cur==="attendance"?"attendance":"set";
+  $("#m").innerHTML='<button type="button" class="btn g" onclick="go(\''+back+'\')">← ກັບຄືນ</button><div id="att-pin-root"><p>ກຳລັງໂຫຼດ…</p></div>';
   const root=$("#att-pin-root");
   getAttendanceModule().then(a=>{if(view==="attendancePin"&&root.isConnected)a.mountPinSettings(root,S.attendanceNames||{})}).catch(()=>{if(root.isConnected)root.textContent="ໂຫຼດລະບົບລົງເວລາບໍ່ໄດ້"});
 }
@@ -330,7 +331,8 @@ function vAttendanceNames(){
   const slots=Array.from({length:10},(_,i)=>String(i+1).padStart(2,"0"));
   const nameOf=(slot,values)=>typeof values?.[slot]==="string"&&values[slot].trim()?values[slot].trim():"ພະນັກງານ "+slot;
   const previous=Object.fromEntries(slots.map(slot=>[slot,nameOf(slot,S.attendanceNames)]));
-  root.innerHTML='<button type="button" class="btn g" onclick="go(\'set\')">← ກັບໄປຕັ້ງຄ່າ</button><section class="card sl-attendance"><h2>ປ່ຽນຊື່ພະນັກງານ</h2><p>ພະນັກງານ 10 ຄົນ · ປ່ຽນໄດ້ສະເພາະຊື່ ເລກລຳດັບ ແລະ ລະຫັດຄືເກົ່າ.</p><form id="att-name-form">'+slots.map(slot=>'<label for="att-name-'+slot+'">'+slot+'</label><input id="att-name-'+slot+'" name="n'+slot+'" value="'+esc2(previous[slot])+'" maxlength="40" required>').join("")+'<button type="submit" class="btn">ບັນທຶກຊື່</button><div role="status"></div></form></section>';
+  const back=cur==="attendance"?"attendance":"set";
+  root.innerHTML='<button type="button" class="btn g" onclick="go(\''+back+'\')">← ກັບຄືນ</button><section class="card sl-attendance"><h2>ປ່ຽນຊື່ພະນັກງານ</h2><p>ພະນັກງານ 10 ຄົນ · ປ່ຽນໄດ້ສະເພາະຊື່ ເລກລຳດັບ ແລະ ລະຫັດຄືເກົ່າ.</p><form id="att-name-form">'+slots.map(slot=>'<label for="att-name-'+slot+'">'+slot+'</label><input id="att-name-'+slot+'" name="n'+slot+'" value="'+esc2(previous[slot])+'" maxlength="40" required>').join("")+'<button type="submit" class="btn">ບັນທຶກຊື່</button><div role="status"></div></form></section>';
   const form=root.querySelector("#att-name-form"),button=form.querySelector("button"),message=form.querySelector('[role="status"]');
   form.onsubmit=async event=>{
     event.preventDefault();if(button.disabled)return;
@@ -349,7 +351,7 @@ function vAttendanceNames(){
 }
 
 function navDraw() {
-  const it = [["jobs", "▤", "ງານທັງໝົດ"], ["dash", "▥", "ພາບລວມ"], ["attendance", "◷", "ລົງເວລາ"], ["xls", "↓", "Excel"], ["set", "⚙", "ຕັ້ງຄ່າ"]], on = view === "form" || view === "det" ? "jobs" : (view === "attendancePin" || view === "attendanceNames") ? "set" : view;
+  const it = [["jobs", "▤", "ງານທັງໝົດ"], ["dash", "▥", "ພາບລວມ"], ["attendance", "◷", "ລົງເວລາ"], ["xls", "↓", "Excel"], ["set", "⚙", "ຕັ້ງຄ່າ"]], on = view === "form" || view === "det" ? "jobs" : (view === "attendancePin" || view === "attendanceNames") ? (cur === "attendance" ? "attendance" : "set") : view;
   $("#repairMast").innerHTML = '<div class="repair-mark" aria-hidden="true"><img src="sl-mobile-logo.jpeg" alt="" width="38" height="38"></div><div class="repair-mast-name"><strong>'.concat(esc2(S.name), '</strong><small>ຈັດການງານສ້ອມ</small></div><button class="repair-logout" onclick="logout()">ອອກລະບົບ</button>');
   $("#nav").innerHTML = "<h1>".concat(esc2(S.name), '</h1><small class="build-tag">NEW 14.12.2026 N</small>') + it.map(([k, icon, label]) => '<button class="'.concat(on === k ? "on" : "", '" ').concat(on === k ? 'aria-current="page"' : "", ' onclick="').concat(k === "jobs" ? "chooseRepairGroup('')" : "go('" + k + "')", '"><span class="repair-nav-glyph" aria-hidden="true">').concat(icon, "</span> <span>").concat(label, "</span></button>")).join("") + '<span class="sp"></span><button class="repair-desktop-logout" onclick="logout()">ອອກລະບົບ</button>';
 }
