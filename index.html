@@ -354,10 +354,11 @@ body:has(#slInstall:not([hidden])) #login{min-height:calc(100dvh - 53px)}
 #teamDock[hidden]{display:none!important}
 #teamDock{display:none}
 @media(max-width:710px){
- .repair-mast #teamDock:not([hidden]){display:block;flex:none;width:clamp(72px,28vw,142px);height:46px;overflow:hidden;border-radius:8px;position:relative;margin-left:auto;background:#681626}
- .repair-team-thumb img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 32%;mask-image:linear-gradient(to bottom,#000 73%,transparent 100%);-webkit-mask-image:linear-gradient(to bottom,#000 73%,transparent 100%)}
+ .repair-mast:has(#teamDock:not([hidden])) .repair-mast-name{flex:0 1 auto;min-width:77px;max-width:132px}
+ .repair-mast #teamDock:not([hidden]){display:flex;flex:1 1 0;min-width:62px;max-width:220px;height:53px;align-items:flex-end;justify-content:center;align-self:flex-end;margin-bottom:-7px;overflow:hidden;position:relative;background:transparent;pointer-events:none}
+ .repair-team-thumb img{display:block;width:100%;height:100%;object-fit:contain;object-position:center bottom;mask-image:linear-gradient(to bottom,#000 95%,transparent 100%);-webkit-mask-image:linear-gradient(to bottom,#000 95%,transparent 100%)}
 }
-@media(max-width:360px){.repair-mast #teamDock:not([hidden]){width:clamp(65px,23vw,85px);height:40px}.repair-mast-name strong{font-size:15px}.repair-mast-name small{font-size:10px}}
+@media(max-width:360px){.repair-mast #teamDock:not([hidden]){height:46px;min-width:55px}.repair-mast-name strong{font-size:15px}.repair-mast-name small{font-size:10px}}
 </style>
 <style id="sl-ranked-desktop">
 .att-ranking-card{border:1px solid #ead7df;border-radius:16px;padding:13px;background:#fff;margin:10px 0;box-shadow:0 3px 12px #69223c08}
@@ -473,7 +474,7 @@ setTimeout(function() {
  })();
  </script>
 <link rel="modulepreload" href="attendance.js?v=20261225n">
-<script type="module" id="compat-entry" src="compat-app.js?v=sl-attendance-20261225o"></script>
+<script type="module" id="compat-entry" src="compat-app.js?v=sl-attendance-20261225p"></script>
 <style id="site-snow-style">
 #site-snow{position:fixed;inset:0;width:100%;height:100%;z-index:25;pointer-events:none;contain:strict}
 #site-festive-corner{position:fixed;right:12px;bottom:88px;right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(88px + env(safe-area-inset-bottom,0px));width:36px;height:36px;z-index:24;opacity:.83;pointer-events:none}

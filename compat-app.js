@@ -287,7 +287,7 @@ async function loadTeamDock(user){
     if(!snap.exists()||token!==teamDockEpoch||auth.currentUser?.uid!==user.uid)return;
     const raw=Uint8Array.from(atob(snap.data().key),c=>c.charCodeAt(0));
     const key=await crypto.subtle.importKey("raw",raw,"AES-GCM",false,["decrypt"]);
-    const response=await fetch(new URL("./team-dock-v1.enc",import.meta.url));if(!response.ok)return;
+    const response=await fetch(new URL("./team-dock-v2.enc",import.meta.url));if(!response.ok)return;
     const packed=new Uint8Array(await response.arrayBuffer());
     const bytes=await crypto.subtle.decrypt({name:"AES-GCM",iv:packed.slice(0,12)},key,packed.slice(12));
     if(token!==teamDockEpoch||auth.currentUser?.uid!==user.uid)return;
