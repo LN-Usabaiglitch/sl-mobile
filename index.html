@@ -322,6 +322,28 @@ body:has(#slInstall:not([hidden])) #login{min-height:calc(100dvh - 53px)}
   #nav[data-sl-motion] > button[aria-current="page"]{background:Highlight;color:HighlightText;forced-color-adjust:none}
 }
 </style>
+<style>#att-history-sync:empty{display:none}#att-history-sync{font-size:12px;color:#765967}</style>
+
+<style id="att-simple-vk">
+.att-history-person summary{list-style:none;cursor:pointer}
+.att-history-person summary::-webkit-details-marker,.att-month-day summary::-webkit-details-marker,.att-extra-tools summary::-webkit-details-marker{display:none}
+.att-history-person .att-person-head{grid-template-columns:38px minmax(0,1fr) auto 18px;min-height:52px}
+.att-person-head .att-chevron{font-size:18px;line-height:1;color:#96707c}
+.att-history-person[open]>summary .att-chevron{transform:rotate(180deg)}
+.att-shift-details{padding-top:8px;border-top:1px solid #efe2e6}
+.att-shift-details>small{display:block;color:#87616c;font-size:11px;padding:4px 0}
+.att-pay-line{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 4px 0;color:#785065;font-size:13px}
+.att-pay-line b{color:#176648;font-variant-numeric:tabular-nums}
+.att-pay-line small{font-size:10px;color:#87616c}
+.att-month-day summary{list-style:none}
+.att-month-day summary header{display:grid;grid-template-columns:1fr auto 15px;gap:8px;align-items:center;padding:7px 0}
+.att-extra-tools{position:relative;color:#77505e;font-size:12px;cursor:pointer}
+.att-extra-tools summary{list-style:none;padding:8px 12px;border:1px solid #eedbe0;border-radius:10px}
+.att-extra-tools[open] .att-export{margin-top:5px}
+#att-manager-rate-form label{display:block;margin:10px 0 6px}
+#att-manager-rate-form input{width:100%;box-sizing:border-box;margin-top:4px;font-variant-numeric:tabular-nums}
+.att-total-card strong{letter-spacing:.02em}
+</style>
 </head><body>
 <div id="slIntro" aria-label="SL-Mobile" hidden>
   <div><div class="sl-intro-art"><span class="sl-intro-orbit" aria-hidden="true"></span><svg class="sl-gear sl-gear-a" aria-hidden="true" viewBox="0 0 100 100"><polygon points="84.00,50.00 94.62,55.87 93.47,61.65 81.41,63.01 79.44,67.00 85.70,77.39 81.82,81.82 70.70,76.97 67.00,79.44 67.22,91.57 61.65,93.47 54.44,83.71 50.00,84.00 44.13,94.62 38.35,93.47 36.99,81.41 33.00,79.44 22.61,85.70 18.18,81.82 23.03,70.70 20.56,67.00 8.43,67.22 6.53,61.65 16.29,54.44 16.00,50.00 5.38,44.13 6.53,38.35 18.59,36.99 20.56,33.00 14.30,22.61 18.18,18.18 29.30,23.03 33.00,20.56 32.78,8.43 38.35,6.53 45.56,16.29 50.00,16.00 55.87,5.38 61.65,6.53 63.01,18.59 67.00,20.56 77.39,14.30 81.82,18.18 76.97,29.30 79.44,33.00 91.57,32.78 93.47,38.35 83.71,45.56" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><circle cx="50" cy="50" r="17" fill="none" stroke="currentColor" stroke-width="4"/></svg><svg class="sl-gear sl-gear-b" aria-hidden="true" viewBox="0 0 100 100"><polygon points="84.00,50.00 94.62,55.87 93.47,61.65 81.41,63.01 79.44,67.00 85.70,77.39 81.82,81.82 70.70,76.97 67.00,79.44 67.22,91.57 61.65,93.47 54.44,83.71 50.00,84.00 44.13,94.62 38.35,93.47 36.99,81.41 33.00,79.44 22.61,85.70 18.18,81.82 23.03,70.70 20.56,67.00 8.43,67.22 6.53,61.65 16.29,54.44 16.00,50.00 5.38,44.13 6.53,38.35 18.59,36.99 20.56,33.00 14.30,22.61 18.18,18.18 29.30,23.03 33.00,20.56 32.78,8.43 38.35,6.53 45.56,16.29 50.00,16.00 55.87,5.38 61.65,6.53 63.01,18.59 67.00,20.56 77.39,14.30 81.82,18.18 76.97,29.30 79.44,33.00 91.57,32.78 93.47,38.35 83.71,45.56" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><circle cx="50" cy="50" r="17" fill="none" stroke="currentColor" stroke-width="4"/></svg><img class="sl-intro-logo" src="sl-mobile-logo.jpeg" alt="SL-Mobile" width="152" height="152"></div>
@@ -392,7 +414,8 @@ setTimeout(function() {
   }
  })();
  </script>
-<script type="module" id="compat-entry" src="compat-app.js?v=sl-attendance-20261225h"></script>
+<link rel="modulepreload" href="attendance.js?v=20261225k">
+<script type="module" id="compat-entry" src="compat-app.js?v=sl-attendance-20261225k"></script>
 <style id="site-snow-style">
 #site-snow{position:fixed;inset:0;width:100%;height:100%;z-index:25;pointer-events:none;contain:strict}
 #site-festive-corner{position:fixed;right:12px;bottom:88px;right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(88px + env(safe-area-inset-bottom,0px));width:36px;height:36px;z-index:24;opacity:.83;pointer-events:none}

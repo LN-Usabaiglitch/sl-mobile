@@ -272,6 +272,7 @@ onAuthStateChanged(auth, (u) => {
   unsubs.forEach((f) => f());
   unsubs = [];
   repairSignedIn = !!u;
+  const attendanceSession=++attendanceSessionId;if(attendanceApi)attendanceApi.clearRoster();
   shopReady = false;
   loaded = false;
   monthlySourceReady = false;
@@ -289,6 +290,7 @@ onAuthStateChanged(auth, (u) => {
   $("#login").style.display = "none";
   $("#app").style.display = "flex";
   refreshMonthlyGate();
+  getAttendanceModule().then(a=>{if(attendanceSession===attendanceSessionId&&auth.currentUser?.uid===u.uid)return a.warmRoster(fdb)}).catch(()=>{});
   unsubs.push(onSnapshot(SH, (s) => {
     cnt(1);
     S = normS(s.exists() ? s.data() : {});
@@ -309,15 +311,18 @@ onAuthStateChanged(auth, (u) => {
 });
 
 // Attendance is lazy-loaded to preserve repair operations if its separate module is unavailable.
-var attendanceModule=null,attendanceApi=null;
+var attendanceModule=null,attendanceApi=null,attendanceSessionId=0;
 function getAttendanceModule(){
-  if(!attendanceModule)attendanceModule=import("./attendance.js?v=20261225h").then(a=>{attendanceApi=a;return a}).catch(e=>{attendanceModule=null;throw e});
+  if(!attendanceModule)attendanceModule=import("./attendance.js?v=20261225k").then(a=>{attendanceApi=a;return a}).catch(e=>{attendanceModule=null;throw e});
   return attendanceModule;
 }
 function vAttendance(){
-  $("#m").innerHTML='<div id="att-root"><p>ກຳລັງໂຫຼດ…</p></div>';
+  $("#m").innerHTML='<div id="att-root"><section class="card"><h2>'+(cur==="in"?"ເຂົ້າງານ":cur==="out"?"ອອກງານ":"ລົງເວລາ")+'</h2><p role="status">ກຳລັງໂຫຼດລາຍຊື່…</p></section></div>';
   const root=$("#att-root"),initialAction=cur;
-  getAttendanceModule().then(a=>{if(view==="attendance"&&root.isConnected)return a.mountAttendance(root,fdb,{},loadExcel,initialAction)}).catch(()=>{if(root.isConnected)root.textContent="ໂຫຼດລະບົບລົງເວລາບໍ່ໄດ້"});
+  const mount=a=>{if(view==="attendance"&&root.isConnected&&auth.currentUser)return a.mountAttendance(root,fdb,{},loadExcel,initialAction)};
+  const fail=()=>{if(root.isConnected){root.innerHTML='<section class="card"><p>ໂຫຼດລະບົບລົງເວລາບໍ່ໄດ້</p><button class="btn g" type="button">ລອງໃໝ່</button></section>';root.querySelector("button").onclick=()=>{if(root.isConnected)vAttendance()}}};
+  if(attendanceApi)Promise.resolve(mount(attendanceApi)).catch(fail);
+  else getAttendanceModule().then(mount).catch(fail);
 }
 function vAttendancePin(){go("attendance")}
 function vAttendanceNames(){
@@ -382,9 +387,9 @@ var go = (v, id) => {
   cur = id || null;
   draw();
   scrollTo(0,0);
-  if(changed&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches){const main=$("#m");if(main&&typeof main.animate==="function")main.animate([{opacity:.86,transform:"translateY(4px)"},{opacity:1,transform:"translateY(0)"}],{duration:180,easing:"ease-out"})}
+  if(changed&&v!=="attendance"&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches){const main=$("#m");if(main&&typeof main.animate==="function")main.animate([{opacity:.86,transform:"translateY(4px)"},{opacity:1,transform:"translateY(0)"}],{duration:180,easing:"ease-out"})}
 };
-var logout=()=>{if(attendanceApi)attendanceApi.lockReview();return signOut(auth)};
+var logout=()=>{if(attendanceApi){attendanceApi.lockReview();attendanceApi.clearRoster()}return signOut(auth)};
 var stat = (s) => {
   repairGroup = "all";
   fs = s;
