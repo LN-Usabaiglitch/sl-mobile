@@ -351,14 +351,56 @@ body:has(#slInstall:not([hidden])) #login{min-height:calc(100dvh - 53px)}
 #review-feedback[data-pin-state=error],#att-modal-feedback[data-pin-state=error]{color:#c31e32!important;font-weight:700}
 #review-feedback[data-pin-state=busy],#att-modal-feedback[data-pin-state=busy]{color:#79515d!important}
 </style><style id="team-dock-style">
+#teamDock[hidden]{display:none!important}
 #teamDock{display:none}
-@media(max-width:710px) and (min-height:480px){
- #app.team-dock-visible #teamDock:not([hidden]){display:block;position:fixed;left:0;right:0;bottom:0;height:clamp(135px,39vw,173px);z-index:7;overflow:hidden;pointer-events:none;background:#46222a;box-shadow:0 -7px 22px #31101b24;border-radius:22px 22px 0 0}
- #teamDockPhoto{display:block;width:100%;height:100%;object-fit:cover;object-position:center 31%}
- #teamDock:after{content:"";position:absolute;inset:48% 0 0;background:linear-gradient(transparent,rgba(255,255,255,.78));backdrop-filter:blur(3px);mask-image:linear-gradient(transparent,#000 55%);pointer-events:none}
- #app.team-dock-visible #nav{background:rgba(255,255,255,.86);backdrop-filter:blur(14px) saturate(1.25);-webkit-backdrop-filter:blur(14px) saturate(1.25);border-top:1px solid #ffffffaa;box-shadow:0 -5px 15px #38101d20}
- #app.team-dock-visible #m{padding-bottom:calc(clamp(150px,43vw,188px) + env(safe-area-inset-bottom,0px))}
- #app.team-dock-visible #nav button{font-weight:700;text-shadow:0 1px 0 #ffffff90}
+@media(max-width:710px){
+ .repair-mast .repair-team-thumb:not([hidden]){display:block;flex:none;width:clamp(72px,28vw,142px);height:46px;overflow:hidden;border-radius:8px;position:relative;margin-left:auto;background:#681626}
+ .repair-team-thumb img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 32%;mask-image:linear-gradient(to bottom,#000 73%,transparent 100%);-webkit-mask-image:linear-gradient(to bottom,#000 73%,transparent 100%)}
+}
+@media(max-width:360px){.repair-mast .repair-team-thumb:not([hidden]){width:clamp(65px,23vw,85px);height:40px}.repair-mast-name strong{font-size:15px}.repair-mast-name small{font-size:10px}}
+</style>
+<style id="sl-ranked-desktop">
+.att-ranking-card{border:1px solid #ead7df;border-radius:16px;padding:13px;background:#fff;margin:10px 0;box-shadow:0 3px 12px #69223c08}
+.att-ranking-card header{display:flex;gap:8px;align-items:baseline;justify-content:space-between;flex-wrap:wrap;margin-bottom:9px}
+.att-ranking-card h3{margin:0;font-size:16px;color:#72253e}.att-ranking-card header small{font-size:11px;color:#896573}
+.att-ranking-card ol{list-style:none;padding:0;margin:0;display:grid;gap:9px}
+.att-rank-row{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:9px;border-bottom:1px solid #f2e8ec;padding:3px 0 9px}
+.att-rank-row:last-child{border:0;padding-bottom:2px}
+.att-rank-number{width:28px;height:28px;display:grid;place-items:center;border-radius:8px;background:var(--rank-color,#8a2038);color:#fff;font:700 14px system-ui}
+.att-rank-person{min-width:0;display:grid;gap:5px}.att-rank-person b{font-size:13px;overflow-wrap:anywhere}
+.att-rank-track{height:7px;border-radius:9px;background:#f2e7ec;overflow:hidden}.att-rank-track i{display:block;height:100%;border-radius:9px}
+.att-rank-row strong{font:800 17px system-ui;color:#70223a;font-variant-numeric:tabular-nums;white-space:nowrap}
+.att-rank-row strong small{font:500 10px Phetsarath,system-ui}.att-rank-est{color:#aa6e37;margin-left:3px}.att-rank-note{display:block;color:#8d6676;font-size:11px;margin-top:7px}
+@media screen and (min-width:1024px){
+ #app #m{max-width:1680px;margin-inline:auto;padding:clamp(24px,2.4vw,42px)}
+ #app #nav{padding-inline:clamp(22px,3vw,50px);gap:10px}
+ #app #nav button{min-height:48px;font-size:14px;padding-inline:20px}
+ #m .repair-section{padding:clamp(18px,2vw,30px)}
+ #m .repair-att-shortcuts button{min-height:48px;padding-inline:24px;font-size:15px}
+ #m .repair-tile{min-height:155px;box-shadow:0 3px 12px #641b3010}
+ #m .repair-row{min-height:74px}
+ #m .repair-title{gap:16px}
+ #m .repair-filters select,#m #qi{min-height:44px;font-size:14px}
+ #att-root{max-width:1380px;margin-inline:auto}
+ #att-root .att-access-tabs{gap:12px;margin-bottom:15px}
+ #att-root .att-access-tabs button{min-height:54px;font-size:16px}
+ #att-work.sl-attendance{max-width:860px;margin:12px auto;padding:26px}
+ #att-work .att-actions button{min-height:92px;font-size:19px}
+ #att-root .att-protected{max-width:760px;margin-inline:auto;padding:24px}
+ #att-root .att-report-unlocked{padding:clamp(18px,2vw,28px)}
+ #att-manager-settings{max-width:980px;margin-inline:auto}
+ #att-manager-settings .sl-attendance{max-width:none;padding:24px}
+ #m .att-history-person{padding:14px}
+ #m .att-person-head b{font-size:15px}
+ #m .att-history-heading h3{font-size:20px}
+}
+@media screen and (min-width:1200px){
+ .att-history-manager{display:grid;grid-template-columns:minmax(320px,.86fr) minmax(460px,1.14fr);column-gap:20px;align-items:start}
+ .att-history-manager>.att-history-heading,.att-history-manager>.att-period-tabs,.att-history-manager>.att-period-control,.att-history-manager>.att-history-tools,.att-history-manager>.att-lunch,.att-history-manager>#att-history-total,.att-history-manager>#att-history-sync{grid-column:1/-1}
+ .att-history-manager>#att-history-rank{grid-column:1;min-width:0}
+ .att-history-manager>#att-history-list{grid-column:2;min-width:0}
+ .att-ranking-card{padding:19px;position:sticky;top:92px}
+ .att-ranking-card h3{font-size:19px}.att-rank-row{padding-block:9px}.att-rank-person b{font-size:15px}.att-rank-row strong{font-size:19px}
 }
 </style></head><body>
 <div id="slIntro" aria-label="SL-Mobile" hidden>
@@ -410,7 +452,7 @@ setTimeout(function() {
 </script>
 
 <div id="login" style="display:none"><form class="card" id="lf"><h2>SL-Mobile <small id="login-build" class="build-tag"></small></h2><label>ອີເມວ</label><input id="le" type="email" autocomplete="username" required><label>ລະຫັດຜ່ານ</label><input id="lp" type="password" autocomplete="current-password" required><button class="btn" style="width:100%;margin-top:12px">ເຂົ້າສູ່ລະບົບ</button><p id="lerr" style="color:#c0392b"></p></form></div>
-<div id="app" style="display:none"><header class="repair-mast" id="repairMast"></header><div id="teamDock" hidden aria-hidden="true"><img id="teamDockPhoto" alt="" decoding="async"></div><nav id="nav" aria-label="ເມນູຫຼັກ"></nav><main id="m"></main></div>
+<div id="app" style="display:none"><header class="repair-mast" id="repairMast"></header><nav id="nav" aria-label="ເມນູຫຼັກ"></nav><main id="m"></main></div>
 <div id="monthlyGate" role="dialog" aria-modal="true" aria-labelledby="monthTitle" hidden></div>
 <div id="toast"></div>
 <aside id="browser-help" role="status" hidden style="position:fixed;left:12px;right:12px;bottom:12px;z-index:3000;margin:auto;max-width:440px;border:1px solid #dfccd2;border-radius:14px;background:white;color:#57263a;padding:12px;text-align:left;font:14px/1.5 system-ui;box-shadow:0 6px 20px #32172433"><b>ຖ້າເປີດໜ້ານີ້ບໍ່ໄດ້</b><div style="margin:3px 0 7px">ເປີດລິ້ງນີ້ໃນ Chrome ຫຼື Safari ທີ່ອັບເດດແລ້ວ.</div><a id="browser-help-chrome" href="intent://ln-usabaiglitch.github.io/sl-mobile/#Intent;scheme=https;package=com.android.chrome;end" hidden style="display:inline-block;color:#74223c;margin-right:12px">ເປີດໃນ Chrome</a><a href="https://ln-usabaiglitch.github.io/sl-mobile/" style="color:#74223c">ລິ້ງໂດຍກົງ</a> <button type="button" id="browser-help-close" style="float:right;background:#fff;border:1px solid #d7bcc6;border-radius:6px">ປິດ</button></aside>
@@ -430,8 +472,8 @@ setTimeout(function() {
   }
  })();
  </script>
-<link rel="modulepreload" href="attendance.js?v=20261225m">
-<script type="module" id="compat-entry" src="compat-app.js?v=sl-attendance-20261225m"></script>
+<link rel="modulepreload" href="attendance.js?v=20261225n">
+<script type="module" id="compat-entry" src="compat-app.js?v=sl-attendance-20261225n"></script>
 <style id="site-snow-style">
 #site-snow{position:fixed;inset:0;width:100%;height:100%;z-index:25;pointer-events:none;contain:strict}
 #site-festive-corner{position:fixed;right:12px;bottom:88px;right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(88px + env(safe-area-inset-bottom,0px));width:36px;height:36px;z-index:24;opacity:.83;pointer-events:none}

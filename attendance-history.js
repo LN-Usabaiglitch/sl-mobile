@@ -152,8 +152,20 @@ function renderDay(result,deduct,canReset,rates){
 function renderMonth(result,deduct,canReset,rates){
   return result.summary.map(p=>'<details data-detail-key="m-'+result.period.key+'-'+p.slot+'" class="att-history-person"><summary>'+personHead(p,p.workedDays+" ມື້ເຮັດວຽກ"+(p.pending?" · "+p.pending+" ມື້ບໍ່ຄົບ":""),deduct,p)+payText(p,deduct,canReset?rates:null)+'</summary><div class="att-month-days">'+p.days.filter(day=>day.shifts.length).map(day=>'<details data-detail-key="md-'+day.date+'-'+p.slot+'" class="att-month-day"><summary><header><b>'+displayDate(day.date)+'</b><strong>'+shortHours(day.total-lunchOf(day,deduct))+' ຊມ</strong><span>⌄</span></header></summary>'+netText(day,deduct)+payText({...day,slot:p.slot},deduct,canReset?rates:null)+shiftsMarkup(day,day.date,canReset)+'</details>').join("")+'</div></details>').join("");
 }
+
+// Manager-only overview: descending net time, tied ranks, and live estimated time for today's open shifts.
+export function rankAttendance(result,deduct=false,asOf=Date.now()){
+  const isDay=result.period.mode==="day";
+  const source=isDay?result.reports[0].people:result.summary;
+  const entries=source.map(p=>{const shown=isDay?currentDisplay(p,result.period.key,asOf):p;return{slot:p.slot,name:p.name,color:p.color,ms:Math.max(0,shown.total-lunchOf(shown,deduct)),estimated:!!shown.estimated}}).sort((x,y)=>y.ms-x.ms||String(x.slot).localeCompare(String(y.slot)));
+  let last=null,rank=0;return entries.map((x,i)=>{if(last!==x.ms)rank=i+1;last=x.ms;return{...x,rank}});
+}
+function rankingMarkup(result,deduct){
+  const list=rankAttendance(result,deduct),max=list[0]?.ms||0;
+  return '<section class="att-ranking-card" aria-label="ຈັດອັນດັບຊົ່ວໂມງ"><header><h3>ອັນດັບຊົ່ວໂມງເຮັດວຽກ</h3><small>'+(deduct?'ຫັກພັກທ່ຽງແລ້ວ':'ເວລາເຕັມ')+'</small></header><ol>'+list.map(x=>'<li class="att-rank-row"><span class="att-rank-number" style="--rank-color:'+safeColor(x.color)+'">'+x.rank+'</span><div class="att-rank-person"><b>'+esc(x.name)+'</b><div class="att-rank-track"><i style="width:'+(max?Math.min(100,100*x.ms/max).toFixed(3):0)+'%;background:'+safeColor(x.color)+'"></i></div></div><strong>'+shortHours(x.ms)+' <small>ຊມ</small>'+(x.estimated?'<small class="att-rank-est">≈</small>':'')+'</strong></li>').join("")+'</ol>'+(list.some(x=>x.estimated)?'<small class="att-rank-note">≈ ລວມເວລາປະມານຂອງຄົນທີ່ຍັງບໍ່ອອກງານ</small>':'')+'</section>';
+}
 export function mountHistory(root, db, people, loadExcel, managerUid=null){
-  root.innerHTML='<section class="att-history"><header class="att-history-heading"><h3>ປະຫວັດການລົງເວລາ</h3><button type="button" class="btn g" id="att-hist-reload">↻</button></header><div class="att-period-tabs"><button type="button" data-period="day" aria-pressed="true">ລາຍວັນ</button><button type="button" data-period="month" aria-pressed="false">ລາຍເດືອນ</button></div><div class="att-period-control"><button type="button" id="att-prev" aria-label="ກ່ອນໜ້າ">‹</button><div id="att-day-wrap" class="att-date-field"><span id="att-day-label"></span><input id="att-day" type="date" aria-label="ວັນທີ"></div><div id="att-month-wrap" class="att-date-field" hidden><span id="att-month-label"></span><input id="att-month" type="month" aria-label="ເດືອນ"></div><button type="button" id="att-next" aria-label="ຖັດໄປ">›</button></div><div class="att-history-tools"><button type="button" class="btn g" id="att-today">ມື້ນີ້</button><details class="att-extra-tools"><summary>ຕົວເລືອກ ⌄</summary><button type="button" class="btn att-export" id="att-export" disabled>↓ ດາວໂຫຼດ Excel</button></details></div><button type="button" id="att-lunch-toggle" class="att-lunch" aria-pressed="false">☐ ຫັກພັກທ່ຽງ 1 ຊົ່ວໂມງ (12:00–13:00)</button><div id="att-history-total"></div><p id="att-history-sync" role="status"></p><div id="att-history-list" aria-live="polite"></div></section>';
+  root.innerHTML='<section class="att-history'+(managerUid?' att-history-manager':'')+'"><header class="att-history-heading"><h3>ປະຫວັດການລົງເວລາ</h3><button type="button" class="btn g" id="att-hist-reload">↻</button></header><div class="att-period-tabs"><button type="button" data-period="day" aria-pressed="true">ລາຍວັນ</button><button type="button" data-period="month" aria-pressed="false">ລາຍເດືອນ</button></div><div class="att-period-control"><button type="button" id="att-prev" aria-label="ກ່ອນໜ້າ">‹</button><div id="att-day-wrap" class="att-date-field"><span id="att-day-label"></span><input id="att-day" type="date" aria-label="ວັນທີ"></div><div id="att-month-wrap" class="att-date-field" hidden><span id="att-month-label"></span><input id="att-month" type="month" aria-label="ເດືອນ"></div><button type="button" id="att-next" aria-label="ຖັດໄປ">›</button></div><div class="att-history-tools"><button type="button" class="btn g" id="att-today">ມື້ນີ້</button><details class="att-extra-tools"><summary>ຕົວເລືອກ ⌄</summary><button type="button" class="btn att-export" id="att-export" disabled>↓ ດາວໂຫຼດ Excel</button></details></div><button type="button" id="att-lunch-toggle" class="att-lunch" aria-pressed="false">☐ ຫັກພັກທ່ຽງ 1 ຊົ່ວໂມງ (12:00–13:00)</button><div id="att-history-total"></div><p id="att-history-sync" role="status"></p>'+(managerUid?'<div id="att-history-rank"></div>':'')+'<div id="att-history-list" aria-live="polite"></div></section>';
   const q=s=>root.querySelector(s),day=q("#att-day"),month=q("#att-month"),next=q("#att-next"),out=q("#att-history-list"),total=q("#att-history-total"),exportBtn=q("#att-export"),lunch=q("#att-lunch-toggle");
   const today=()=>localDay();let mode="day",result=null,request=0,deduct=false,resetting=false,rates=null,active=true;const periodCache=new Map();
   day.value=today();month.value=today().slice(0,7);
@@ -169,6 +181,7 @@ export function mountHistory(root, db, people, loadExcel, managerUid=null){
     const shown=mode==="day"?result.reports[0].people.map(p=>currentDisplay(p,result.period.key)).reduce((o,p)=>({total:o.total+p.total,lunch:o.lunch+p.lunch,estimated:o.estimated||p.estimated}),{total:0,lunch:0,estimated:false}):result;
     const open=new Set([...out.querySelectorAll("details[open][data-detail-key]")].map(x=>x.dataset.detailKey));
     total.innerHTML='<div class="att-total-card"><div><small>'+esc(displayDate(result.period.key))+' · '+(deduct?'ຫັກພັກທ່ຽງແລ້ວ':'ເວລາເຕັມ')+'</small><strong>'+shortHours(shown.total-lunchOf(shown,deduct))+'</strong><small>ຊົ່ວໂມງ : ນາທີ'+(shown.estimated?' · ໂດຍປະມານ':'')+'</small></div>'+(managerUid?'<span>'+result.summary.filter(x=>x.total>0||x.pending>0).length+' / '+people.length+' ຄົນ</span>':'')+'</div>';
+    if(managerUid)q("#att-history-rank").innerHTML=rankingMarkup(result,deduct);
     out.innerHTML=mode==="day"?renderDay(result,deduct,!!managerUid,rates):renderMonth(result,deduct,!!managerUid,rates);
     out.querySelectorAll("details[data-detail-key]").forEach(x=>{x.open=open.has(x.dataset.detailKey)});
     if(exportBtn.disabled)out.querySelectorAll(".att-reset-shift").forEach(x=>x.disabled=true);
@@ -179,7 +192,7 @@ export function mountHistory(root, db, people, loadExcel, managerUid=null){
     const cacheKey=mode+":"+key,notice=q("#att-history-sync");
     result=periodCache.get(cacheKey)||null;exportBtn.disabled=true;sync();
     if(result){render();notice.textContent="ກຳລັງອັບເດດຂໍ້ມູນ…"}
-    else{total.innerHTML="";out.textContent="ກຳລັງໂຫຼດ…";notice.textContent=""}
+    else{total.innerHTML="";if(managerUid)q("#att-history-rank").innerHTML="";out.textContent="ກຳລັງໂຫຼດ…";notice.textContent=""}
     try{
       const p=periodBounds(mode,key),staff=await listPeriod(db,people,p);
       if(token!==request||!root.isConnected)return;

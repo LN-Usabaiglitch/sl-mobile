@@ -267,10 +267,12 @@ $("#lf").onsubmit = async (e) => {
 
 let teamDockUrl=null,teamDockEpoch=0;
 function syncTeamDock(){
-  const app=$("#app"),el=$("#teamDock");
-  if(!app||!el)return;
-  const show=!!teamDockUrl&&!!auth.currentUser&&view==="jobs"&&!repairGroup;
-  app.classList.toggle("team-dock-visible",show);el.hidden=!show;
+  const el=$("#teamDock"),pic=$("#teamDockPhoto");
+  if(!el||!pic)return;
+  const show=!!teamDockUrl&&!!auth.currentUser;
+  el.hidden=!show;
+  if(show&&pic.getAttribute("src")!==teamDockUrl)pic.src=teamDockUrl;
+  else if(!show)pic.removeAttribute("src");
 }
 function clearTeamDock(){
   teamDockEpoch++;
@@ -289,10 +291,8 @@ async function loadTeamDock(user){
     const packed=new Uint8Array(await response.arrayBuffer());
     const bytes=await crypto.subtle.decrypt({name:"AES-GCM",iv:packed.slice(0,12)},key,packed.slice(12));
     if(token!==teamDockEpoch||auth.currentUser?.uid!==user.uid)return;
-    const url=URL.createObjectURL(new Blob([bytes],{type:"image/webp"})),pic=$("#teamDockPhoto");
-    if(!pic){URL.revokeObjectURL(url);return}
-    pic.onload=()=>{if(token!==teamDockEpoch||auth.currentUser?.uid!==user.uid){URL.revokeObjectURL(url);return}teamDockUrl=url;syncTeamDock()};
-    pic.onerror=()=>{URL.revokeObjectURL(url)};pic.src=url;
+    teamDockUrl=URL.createObjectURL(new Blob([bytes],{type:"image/webp"}));
+    syncTeamDock();
   }catch{} // Visual enhancement must never block timekeeping or repair jobs.
 }
 
@@ -347,7 +347,7 @@ onAuthStateChanged(auth, (u) => {
 // Attendance is lazy-loaded to preserve repair operations if its separate module is unavailable.
 var attendanceModule=null,attendanceApi=null,attendanceSessionId=0;
 function getAttendanceModule(){
-  if(!attendanceModule)attendanceModule=import("./attendance.js?v=20261225m").then(a=>{attendanceApi=a;return a}).catch(e=>{attendanceModule=null;throw e});
+  if(!attendanceModule)attendanceModule=import("./attendance.js?v=20261225n").then(a=>{attendanceApi=a;return a}).catch(e=>{attendanceModule=null;throw e});
   return attendanceModule;
 }
 function vAttendance(){
@@ -367,7 +367,7 @@ function vAttendanceNames(){
 function navDraw() {
   const it=[["jobs","▤","ງານທັງໝົດ"],["dash","▥","ພາບລວມ"],["attendance","◷","ລົງເວລາ"],["xls","↓","Excel"],["set","⚙","ຕັ້ງຄ່າ"]],on=view==="form"||view==="det"?"jobs":view==="attendanceNames"||view==="attendancePin"?"set":view;
   const mast=$("#repairMast"),nav=$("#nav");
-  if(mast.dataset.shopName!==S.name||!mast.firstElementChild){mast.dataset.shopName=S.name;mast.innerHTML='<div class="repair-mark" aria-hidden="true"><img src="sl-mobile-logo.jpeg" alt="" width="38" height="38"></div><div class="repair-mast-name"><strong>'+esc2(S.name)+'</strong><small>ຈັດການງານສ້ອມ</small></div><button class="repair-logout" onclick="logout()">ອອກລະບົບ</button>'}
+  if(mast.dataset.shopName!==S.name||!mast.firstElementChild){mast.dataset.shopName=S.name;mast.innerHTML='<div class="repair-mark" aria-hidden="true"><img src="sl-mobile-logo.jpeg" alt="" width="38" height="38"></div><div class="repair-mast-name"><strong>'+esc2(S.name)+'</strong><small>ຈັດການງານສ້ອມ</small></div><div id="teamDock" class="repair-team-thumb" hidden aria-hidden="true"><img id="teamDockPhoto" alt="" decoding="async"></div><button class="repair-logout" onclick="logout()">ອອກລະບົບ</button>'}
   if(nav.dataset.slLayout!=="stable-v2"){nav.dataset.slLayout="stable-v2";nav.innerHTML="<h1>"+esc2(S.name)+'</h1><small class="build-tag">NEW 14.12.2026 N</small>'+it.map(([k,icon,label])=>'<button data-route="'+k+'" onclick="'+(k==="jobs"?"chooseRepairGroup(\'\')":"go(\'"+k+"\')")+'"><span class="repair-nav-glyph" aria-hidden="true">'+icon+'</span> <span>'+label+'</span></button>').join("")+'<span class="sp"></span><button class="repair-desktop-logout" onclick="logout()">ອອກລະບົບ</button>'}
   syncTeamDock();
   const title=nav.querySelector("h1");if(title&&title.textContent!==S.name)title.textContent=S.name;

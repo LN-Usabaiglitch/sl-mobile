@@ -3,7 +3,7 @@ import {initializeAuth,inMemoryPersistence,signInWithEmailAndPassword,signOut,up
 import {getFirestore,doc,collection,runTransaction,serverTimestamp,getDocFromServer,getDocFromCache,onSnapshot,updateDoc,setDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {firebaseConfig} from "./firebase-config.js?v=20261106h";
 import {roster,isPin,nextClock,laoTime} from "./attendance-model.js?v=20261225g";
-import {mountHistory,timeText,localDay,displayDate} from "./attendance-history.js?v=20261225m";
+import {mountHistory,timeText,localDay,displayDate} from "./attendance-history.js?v=20261225n";
 // Employee PINs use the four-digit UI; manager PINs remain six digits.
 const isEmployeePin=pin=>/^\d{4}$/.test(pin)||isPin(pin);
 const isNewEmployeePin=pin=>/^\d{4}$/.test(pin);
