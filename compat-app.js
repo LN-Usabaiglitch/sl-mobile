@@ -429,17 +429,18 @@ var READY_KEYS = new Set([
 var RG = {
   all: { title: "ງານທັງໝົດ", note: "ລາຍຊື່ລູກຄ້າທຸກງານ", color: "#315abb" },
   active: { title: "ຍັງບໍ່ສຳເລັດ", note: "ກຳລັງສ້ອມ · ລໍອາໄຫຼ່ · ລໍລູກຄ້າຕອບ · ສ້ອມບໍ່ໄດ້", color: "#986016" },
-  complete: { title: "ສ້ອມແລ້ວ", note: "ລໍລູກຄ້າມາຮັບ · ຍັງບໍ່ໄດ້ໝາຍວ່າພ້ອມຮັບ", color: "#89631b" },
+  complete: { title: "ສ້ອມແລ້ວ / ບໍ່ຈື່ແລ້ວ", note: "ລໍລູກຄ້າມາຮັບ · ຍັງບໍ່ໄດ້ໝາຍວ່າພ້ອມຮັບ", color: "#89631b" },
   ready: { title: "ພ້ອມໃຫ້ລູກຄ້າມາຮັບ", note: "ລວມເຄື່ອງທີ່ແຈ້ງແລ້ວ", color: "#0c7862" },
   picked: { title: "ລູກຄ້າຮັບແລ້ວ", note: "ສົ່ງຄືນເຄື່ອງແລ້ວ", color: "#6149a4" }
 };
 function defaultStatusGroup(status) {
   const k = rKey(tn(String(status != null ? status : "").trim()));
-  return PICKED_KEYS.has(k) ? "picked" : READY_KEYS.has(k) ? "ready" : COMPLETE_KEYS.has(k) ? "complete" : k === rKey(RCANCEL) ? "cancelled" : "active";
+  return k.includes(rKey("ບໍ່ຈື່")) ? "complete" : PICKED_KEYS.has(k) ? "picked" : READY_KEYS.has(k) ? "ready" : COMPLETE_KEYS.has(k) ? "complete" : k === rKey(RCANCEL) ? "cancelled" : "active";
 }
 function rStatusGroup(status) {
   var _a;
   const key = rKey(tn(String(status != null ? status : "").trim()));
+  if (key.includes(rKey("ບໍ່ຈື່"))) return "complete";
   const configured = (_a = S.statuses.find((x) => x.bucket && rKey(x.n) === key)) == null ? void 0 : _a.bucket;
   return configured || defaultStatusGroup(status);
 }
@@ -471,6 +472,11 @@ function rMoment(j, g) {
     if (d) return [d, "ວັນພ້ອມຮັບ"];
   }
   if (g === "complete") {
+    if (rKey(tn(j.status)).includes(rKey("ບໍ່ຈື່"))) {
+      const d = latestStatusDate(j, (s) => rKey(s) === rKey(tn(j.status)));
+      if (d) return [d, "ວັນປ່ຽນສະຖານະ"];
+      return [j.date, "ວັນຮັບເຂົ້າ"];
+    }
     const d = latestStatusDate(j, (s) => rStatusGroup(s) === "complete");
     if (d) return [d, "ວັນສ້ອມສຳເລັດ"];
   }
