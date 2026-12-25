@@ -392,7 +392,7 @@ setTimeout(function() {
   }
  })();
  </script>
-<script type="module" id="compat-entry" src="compat-app.js?v=sl-attendance-20261225e"></script>
+<script type="module" id="compat-entry" src="compat-app.js?v=sl-attendance-20261225f"></script>
 <style id="site-snow-style">
 #site-snow{position:fixed;inset:0;width:100%;height:100%;z-index:25;pointer-events:none;contain:strict}
 #site-festive-corner{position:fixed;right:12px;bottom:88px;right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(88px + env(safe-area-inset-bottom,0px));width:36px;height:36px;z-index:24;opacity:.83;pointer-events:none}
@@ -539,5 +539,16 @@ setTimeout(function() {
 .att-person-head{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:9px;align-items:center}.att-slot{background:#f5e5eb;border-radius:10px;font:800 17px/1 system-ui;text-align:center;padding:11px 4px;color:#a32343}.att-person-head b{overflow-wrap:anywhere}.att-person-head small{display:block;color:#84646e;margin-top:3px;font-size:11px}.att-person-total{text-align:right}.att-person-total strong{font:800 22px system-ui;font-variant-numeric:tabular-nums;color:#75223a}.att-person-total small{font-size:10px}.att-incomplete{display:inline-block;margin-top:3px;color:#9c5b14;font-size:11px}
 .att-history-shift{display:grid;grid-template-columns:37px minmax(0,1fr) auto;gap:6px;align-items:center;margin:9px 0 0;padding:8px 6px;border-radius:10px;background:#f9f5f6}.att-history-shift small{font-size:11px;color:#82636d}.att-history-shift>span{display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:13px;font-variant-numeric:tabular-nums}.att-history-shift strong{font:700 12px system-ui;color:#78364c}.att-in{color:#087a55}.att-out{color:#b22b4a}.att-time-arrow{color:#a48691}.att-no-punch{font-size:12px;color:#9b838b;margin:9px 0 0}.att-month-days{padding-top:8px}.att-month-day{border-top:1px solid #efdee3;padding:10px 0 5px}.att-month-day header{display:flex;justify-content:space-between;font-size:13px;color:#77505e}.att-history-person[open]>summary{padding-bottom:5px}
 @media(max-width:390px){.att-history-shift{grid-template-columns:32px minmax(0,1fr) auto}.att-history-shift>span{font-size:11px}.att-person-total strong{font-size:20px}.att-name-grid button{padding:7px 5px;gap:5px}}
+</style>
+<style id="sl-attendance-modal-style">
+.sl-attendance #att-dialog{width:min(92vw,480px);max-width:calc(100vw - 20px);max-height:85vh;max-height:85dvh;border:0;border-radius:20px;padding:0;margin:auto;box-shadow:0 18px 50px #2d0c2470;background:#fff9fb;color:#4c2635;overflow-y:auto;overscroll-behavior:contain}
+.sl-attendance #att-dialog:not([open]){display:none}
+.sl-attendance #att-dialog::backdrop{background:#251020a0;backdrop-filter:blur(3px)}
+.sl-attendance #att-dialog #att-confirm{margin:0;padding:19px;border:0;border-radius:20px;background:#fff9fb}
+.sl-attendance #att-dialog #att-action-name{font-size:26px;margin:2px 0 10px;text-align:center;color:#8a2038}
+.sl-attendance #att-dialog #att-name-step>p{margin:6px 0 9px;text-align:center;font-weight:700;color:#704957}
+.sl-attendance #att-dialog #att-cancel{display:block;width:100%;min-height:44px;margin:12px 0 0}
+.sl-attendance #att-dialog #att-modal-feedback{min-height:0;padding:6px 0;white-space:normal}
+@media(max-width:390px){.sl-attendance #att-dialog #att-confirm{padding:12px}.sl-attendance #att-dialog #att-action-name{font-size:23px}}
 </style>
 </body></html>
