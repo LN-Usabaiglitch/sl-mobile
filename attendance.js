@@ -1,9 +1,9 @@
 import {initializeApp,getApps} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {initializeAuth,inMemoryPersistence,signInWithEmailAndPassword,signOut,updatePassword} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getFirestore,doc,collection,runTransaction,serverTimestamp,getDocFromServer} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,doc,collection,runTransaction,serverTimestamp,getDocFromServer,updateDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {firebaseConfig} from "./firebase-config.js?v=20261106h";
-import {roster,isPin,nextClock,laoTime} from "./attendance-model.js?v=20261225a";
-import {mountHistory,timeText} from "./attendance-history.js?v=20261225e";
+import {roster,isPin,nextClock,laoTime} from "./attendance-model.js?v=20261225g";
+import {mountHistory,timeText,localDay,displayDate} from "./attendance-history.js?v=20261225g";
 const appName="SL-Attendance";
 const app = getApps().find(a=>a.name===appName)||initializeApp(firebaseConfig,appName);
 const auth = initializeAuth(app,{persistence:inMemoryPersistence});
@@ -54,34 +54,119 @@ async function changePin(slot,pin,fresh) {
   return signed(slot,pin,async user=>updatePassword(user,fresh));
 }
 function setFeedback(el,text,ok=false){el.textContent=text;el.dataset.ok=String(ok)}
-export function mountAttendance(container,shopDb,names={},loadExcel) {
-  const people=roster.map(p=>({slot:p.slot,name:nameOf(p,names)}));
-  container.innerHTML='<section class="card sl-attendance"><header class="att-clock"><div class="att-clock-top"><span>SL-MOBILE · ລົງເວລາ</span><span>UTC+7</span></div><div id="att-live-time"></div><div id="att-live-date"></div><p>ເວລາລົງບັນທຶກໃຊ້ເວລາເຊີບເວີ</p></header><div class="att-actions"><button type="button" data-act="in" aria-pressed="false"><span>↳</span>ເຂົ້າງານ</button><button type="button" data-act="out" aria-pressed="false"><span>↗</span>ອອກງານ</button></div><dialog id="att-dialog" aria-labelledby="att-action-name"><form id="att-confirm" hidden><h3 id="att-action-name"></h3><div id="att-name-step"><p>ເລືອກຊື່ພະນັກງານ</p><div class="att-name-grid">'+people.map(p=>'<button type="button" data-slot="'+p.slot+'"><span>'+p.slot+'</span><b>'+esc(p.name)+'</b></button>').join("")+'</div></div><div id="att-pin-step" hidden><div class="att-selected"><b id="att-selected-name"></b><button type="button" id="att-other-name" class="btn g">ເລືອກຊື່ໃໝ່</button></div><label for="att-pin">ລະຫັດ 6 ຕົວເລກ</label><div class="att-pin-wrap"><div class="att-pin-cells" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div><input id="att-pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" aria-label="ລະຫັດ 6 ຕົວເລກ" required disabled></div><button type="submit" class="btn att-confirm-btn" disabled>ຢືນຢັນ</button></div><div id="att-modal-feedback" role="status"></div><button type="button" class="btn g" id="att-cancel">ຍົກເລີກ</button></form></dialog><div id="att-feedback" role="status"></div><hr><div id="att-history"></div></section>';
+
+const reviewAppName="SL-Attendance-Review";
+const reviewApp=getApps().find(a=>a.name===reviewAppName)||initializeApp(firebaseConfig,reviewAppName);
+const reviewAuth=initializeAuth(reviewApp,{persistence:inMemoryPersistence});
+const reviewDb=getFirestore(reviewApp);
+const managerEmail="manager@sl-attendance.invalid";
+const managerUID="OVlRO2zqHVN8vSNWMNBzoD4qjif1";
+let reviewEpoch=0,reviewBusy=false,reviewTimer=null,reviewCleanup=null;
+export function lockReview(){
+  reviewEpoch++;if(reviewTimer!==null){clearTimeout(reviewTimer);reviewTimer=null}
+  if(reviewCleanup){try{reviewCleanup()}catch{}reviewCleanup=null}
+  signOut(reviewAuth).catch(()=>{});
+}
+async function readRoster(sourceDb){
+  const snap=await getDocFromServer(doc(sourceDb,"attendanceSettings","roster"));
+  if(!snap.exists())throw Error("NO_ROSTER");
+  const values=snap.data();
+  return roster.map(p=>({...p,name:nameOf(p,values)}));
+}
+async function authorizeReview(email,pin,epoch){
+  if(reviewBusy)throw Error("BUSY");if(!isPin(pin))throw Error("INVALID_PIN");
+  reviewBusy=true;
+  try{
+    await signOut(reviewAuth);
+    if(epoch!==reviewEpoch)throw Error("CANCELLED");
+    const {user}=await signInWithEmailAndPassword(reviewAuth,email,pin);
+    if(epoch!==reviewEpoch||email===managerEmail&&user.uid!==managerUID){await signOut(reviewAuth);throw Error("CANCELLED")}
+    return user;
+  }finally{reviewBusy=false}
+}
+function safeStaffColor(color){return /^#[0-9a-fA-F]{6}$/.test(color||"")?color:"#97314a"}
+const staffButtons=people=>people.map(p=>'<button type="button" data-slot="'+p.slot+'" style="--staff-color:'+safeStaffColor(p.color)+'"><span>'+p.slot+'</span><b>'+esc(p.name)+'</b></button>').join("");
+function pinLogin(root,{self,people,title,onGrant,onCancel}){
+  const epoch=reviewEpoch;
+  root.innerHTML='<section class="att-protected card"><h3>'+esc(title)+'</h3><p>ຢືນຢັນ PIN 6 ຕົວເລກກ່ອນເຂົ້າເບິ່ງ</p>'+(self?'<div class="att-name-grid" id="review-roster">'+staffButtons(people)+'</div>':"")+'<form id="review-form" '+(self?'hidden':'')+'><div id="review-name"></div><label for="review-pin">PIN 6 ຕົວເລກ</label><input id="review-pin" type="password" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" autocomplete="off" required><button class="btn att-confirm-btn" type="submit">ເຂົ້າເບິ່ງ</button><div role="status" id="review-feedback"></div></form><button type="button" class="btn g" id="review-cancel">ກັບຄືນ</button></section>';
+  const form=root.querySelector("#review-form"),input=root.querySelector("#review-pin"),feedback=root.querySelector("#review-feedback"),button=form.querySelector("button");let selected=null,submitting=false;
+  if(self)root.querySelectorAll("[data-slot]").forEach(b=>b.onclick=()=>{if(submitting)return;selected=people.find(p=>p.slot===b.dataset.slot);root.querySelector("#review-name").textContent=selected?.name||"";form.hidden=false;input.value="";input.focus({preventScroll:false})});
+  root.querySelector("#review-cancel").onclick=()=>{lockReview();onCancel?.()};
+  form.onsubmit=async e=>{
+    e.preventDefault();if(submitting||self&&!selected)return;const pin=input.value;input.value="";if(!isPin(pin)){setFeedback(feedback,"ກະລຸນາໃສ່ PIN 6 ຕົວເລກ");return}
+    submitting=true;button.disabled=true;
+    try{await authorizeReview(self?selected.email:managerEmail,pin,epoch);if(epoch!==reviewEpoch||!root.isConnected){lockReview();return}await onGrant(selected,epoch)}
+    catch(e){if(epoch===reviewEpoch){await signOut(reviewAuth).catch(()=>{});if(root.isConnected)setFeedback(feedback,msg(e))}}
+    finally{submitting=false;button.disabled=false}
+  };
+}
+function showProtectedReport(root,mode,people,loadExcel,onCancel){
+  lockReview();const self=mode==="self";
+  const locked=()=>showProtectedReport(root,mode,people,loadExcel,onCancel);
+  pinLogin(root,{self,people,title:self?"ສະຫຼຸບຊົ່ວໂມງຂອງຂ້ອຍ":"ສະຫຼຸບຜູ້ຈັດການ",onCancel,onGrant:async(selected,epoch)=>{
+    if(epoch!==reviewEpoch)return;
+    root.innerHTML='<section class="card att-report-unlocked"><header class="att-report-access"><b>'+esc(self?selected.name:"ຜູ້ຈັດການ · 6 ຄົນ")+'</b><button class="btn g" type="button" id="att-report-lock">🔒 ລັອກ</button></header><div id="att-protected-history"></div>'+(self?'<button class="btn g" type="button" id="att-self-pin">ປ່ຽນ PIN ຂອງຂ້ອຍ</button>':"")+'</section>';
+    const history=mountHistory(root.querySelector("#att-protected-history"),reviewDb,self?[selected]:people,loadExcel);
+    reviewCleanup=()=>history.clear();
+    root.querySelector("#att-report-lock").onclick=locked;
+    const pinBtn=root.querySelector("#att-self-pin");if(pinBtn)pinBtn.onclick=()=>{lockReview();mountPinSettings(root,{},selected.slot,selected.name);const back=document.createElement("button");back.type="button";back.className="btn g";back.textContent="← ກັບຄືນ";back.onclick=locked;root.prepend(back)};
+    reviewTimer=setTimeout(()=>{if(root.isConnected)locked();else lockReview()},5*60*1000);
+  }});
+}
+export async function mountManagerSettings(root,shopDb,onBack){
+  lockReview();
+  root.textContent="ກຳລັງໂຫຼດ…";
+  try{
+    const people=await readRoster(shopDb);
+    if(!root.isConnected)return;
+    const locked=()=>mountManagerSettings(root,shopDb,onBack);
+    pinLogin(root,{self:false,people,title:"ຕັ້ງຄ່າການລົງເວລາພະນັກງານ",onCancel:onBack,onGrant:async(_,epoch)=>{
+      const current=await readRoster(reviewDb);if(epoch!==reviewEpoch||!root.isConnected)return;
+      root.innerHTML='<section class="card sl-attendance"><header class="att-report-access"><b>ຕັ້ງຄ່າຊື່ພະນັກງານ</b><button type="button" class="btn g" id="att-setting-lock">🔒 ລັອກ</button></header><p>6 ຄົນ · ປ່ຽນສະເພາະຊື່, ລະຫັດ ແລະລຳດັບບໍ່ປ່ຽນ</p><form id="att-manager-name-form">'+current.map(p=>'<label for="att-mgr-'+p.slot+'"><span class="att-slot" style="--staff-color:'+safeStaffColor(p.color)+'">'+p.slot+'</span></label><input id="att-mgr-'+p.slot+'" name="n'+p.slot+'" value="'+esc(p.name)+'" maxlength="40" required>').join("")+'<button class="btn" type="submit">ບັນທຶກຊື່</button><div role="status"></div></form></section>';
+      reviewCleanup=()=>{if(root.isConnected)root.innerHTML=""};
+      root.querySelector("#att-setting-lock").onclick=locked;
+      const form=root.querySelector("form"),button=form.querySelector("button"),out=form.querySelector("[role=status]");
+      form.onsubmit=async e=>{
+        e.preventDefault();if(button.disabled||epoch!==reviewEpoch)return;const data=new FormData(form),values={};
+        for(const p of current){const n=String(data.get("n"+p.slot)||"").trim().normalize("NFC");if(!n||n.length>40){setFeedback(out,"ກະລຸນາໃສ່ຊື່ໃຫ້ຄົບ");return}values[p.slot]=n}
+        button.disabled=true;try{await updateDoc(doc(reviewDb,"attendanceSettings","roster"),values);setFeedback(out,"ບັນທຶກຊື່ແລ້ວ",true)}catch(e){setFeedback(out,msg(e))}finally{button.disabled=false}
+      };
+      reviewTimer=setTimeout(()=>{if(root.isConnected)locked();else lockReview()},5*60*1000);
+    }});
+  }catch(e){if(root.isConnected)root.textContent="ໂຫຼດການຕັ້ງຄ່າບໍ່ໄດ້"}
+}
+
+export async function mountAttendance(container,shopDb,names={},loadExcel,initialAction) {
+  const people=await readRoster(shopDb);if(!container.isConnected)return;
+  container.innerHTML='<div class="att-access-tabs"><button type="button" data-mode="work" aria-pressed="true">ລົງເວລາ</button><button type="button" data-mode="self" aria-pressed="false">ສະຫຼຸບຂອງຂ້ອຍ</button><button type="button" data-mode="manager" aria-pressed="false">ສະຫຼຸບຜູ້ຈັດການ</button></div><section class="card sl-attendance" id="att-work"><header class="att-clock"><div class="att-clock-top"><span>SL-MOBILE · ລົງເວລາ</span><span>UTC+7</span></div><div id="att-live-time"></div><div id="att-live-date"></div><p>ເວລາລົງບັນທຶກໃຊ້ເວລາເຊີບເວີ</p></header><div class="att-actions"><button type="button" data-act="in" aria-pressed="false"><span>↳</span>ເຂົ້າງານ</button><button type="button" data-act="out" aria-pressed="false"><span>↗</span>ອອກງານ</button></div><dialog id="att-dialog" aria-labelledby="att-action-name"><form id="att-confirm" hidden><h3 id="att-action-name"></h3><div id="att-name-step"><p>ເລືອກຊື່ພະນັກງານ</p><div class="att-name-grid">'+staffButtons(people)+'</div></div><div id="att-pin-step" hidden><div class="att-selected"><b id="att-selected-name"></b><button type="button" id="att-other-name" class="btn g">ເລືອກຊື່ໃໝ່</button></div><label for="att-pin">ລະຫັດ 6 ຕົວເລກ</label><div class="att-pin-wrap"><div class="att-pin-cells" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div><input id="att-pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" aria-label="ລະຫັດ 6 ຕົວເລກ" required disabled></div><button type="submit" class="btn att-confirm-btn" disabled>ຢືນຢັນ</button></div><div id="att-modal-feedback" role="status"></div><button type="button" class="btn g" id="att-cancel">ຍົກເລີກ</button></form></dialog><div id="att-feedback" role="status"></div></section><div id="att-review-host" hidden></div>';
   const q=s=>container.querySelector(s);
   const dialog=q("#att-dialog"),modalFeedback=q("#att-modal-feedback"),form=q("#att-confirm"),nameStep=q("#att-name-step"),pin=q("#att-pin"),pinStep=q("#att-pin-step"),confirm=q(".att-confirm-btn"),feedback=q("#att-feedback"),buttons=[...container.querySelectorAll("[data-act]")],namesButtons=[...container.querySelectorAll("[data-slot]")];
   let action=null,selected="",submitting=false;
-  const dateFmt=new Intl.DateTimeFormat("lo-LA",{timeZone:"Asia/Vientiane",weekday:"long",day:"numeric",month:"long",year:"numeric"});
-  const tick=()=>{if(!container.isConnected)return false;let now=Date.now();q("#att-live-time").textContent=timeText(now);q("#att-live-date").textContent=dateFmt.format(new Date(now));return true};
+  const tick=()=>{if(!container.isConnected)return false;let now=Date.now();q("#att-live-time").textContent=timeText(now);q("#att-live-date").textContent=displayDate(localDay(now));return true};
   tick();const timer=setInterval(()=>{if(!tick())clearInterval(timer)},1000);
   const cells=[...container.querySelectorAll(".att-pin-cells span")];
   const paintPin=()=>{pin.value=pin.value.replace(/\D/g,"").slice(0,6);cells.forEach((cell,i)=>{cell.textContent=i<pin.value.length?"•":"";cell.classList.toggle("att-filled",i<pin.value.length);cell.classList.toggle("att-current",i===pin.value.length)});confirm.disabled=submitting||!action||!selected||!isPin(pin.value)};
   pin.addEventListener("input",paintPin);
-  const resetName=()=>{selected="";pin.value="";pin.disabled=true;nameStep.hidden=false;pinStep.hidden=true;paintPin()};
+  const resetName=()=>{selected="";dialog.style.removeProperty("--staff-color");pin.value="";pin.disabled=true;nameStep.hidden=false;pinStep.hidden=true;paintPin()};
   const resetForm=()=>{action=null;resetName();form.hidden=true;if(dialog.open){if(typeof dialog.close==="function")dialog.close();else dialog.removeAttribute("open")}setFeedback(modalFeedback,"");buttons.forEach(b=>b.setAttribute("aria-pressed","false"));paintPin()};
   paintPin();
   buttons.forEach(b=>b.onclick=()=>{if(submitting)return;resetForm();action=b.dataset.act;b.setAttribute("aria-pressed","true");form.hidden=false;q("#att-action-name").textContent=action==="in"?"ເຂົ້າງານ":"ອອກງານ";setFeedback(feedback,"");if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","")});
-  namesButtons.forEach(b=>b.onclick=()=>{if(!action||submitting)return;selected=b.dataset.slot;q("#att-selected-name").textContent=people.find(p=>p.slot===selected)?.name||selected;nameStep.hidden=true;pinStep.hidden=false;pin.disabled=false;pin.value="";paintPin();setFeedback(modalFeedback,"");pin.focus({preventScroll:false})});
+  namesButtons.forEach(b=>b.onclick=()=>{if(!action||submitting)return;selected=b.dataset.slot;const person=people.find(p=>p.slot===selected);dialog.style.setProperty("--staff-color",safeStaffColor(person?.color));q("#att-selected-name").textContent=person?.name||selected;nameStep.hidden=true;pinStep.hidden=false;pin.disabled=false;pin.value="";paintPin();setFeedback(modalFeedback,"");pin.focus({preventScroll:false})});
   q("#att-other-name").onclick=()=>{if(!submitting){resetName();setFeedback(modalFeedback,"")}};q("#att-cancel").onclick=()=>{if(!submitting)resetForm()};dialog.addEventListener("cancel",e=>{e.preventDefault();if(!submitting)resetForm()});
-  const history=mountHistory(q("#att-history"),shopDb,people,loadExcel);
+  const work=q("#att-work"),review=q("#att-review-host");let currentMode="work";
+  function chooseMode(mode){if(submitting||currentMode===mode)return;if(mode!=="work"&&!["self","manager"].includes(mode))return;lockReview();currentMode=mode;container.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mode===mode)));work.hidden=mode!=="work";review.hidden=mode==="work";review.innerHTML="";if(mode!=="work")showProtectedReport(review,mode,people,loadExcel,()=>chooseMode("work"))}
+  container.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>chooseMode(b.dataset.mode));
+  if(initialAction==="in"||initialAction==="out")buttons.find(b=>b.dataset.act===initialAction)?.click();
   form.onsubmit=async e=>{
     e.preventDefault();if(submitting||!action||!selected||!isPin(pin.value))return;
     submitting=true;const p=selected,a=action,x=pin.value;pin.value="";paintPin();pin.disabled=true;buttons.forEach(b=>b.disabled=true);q("#att-cancel").disabled=true;q("#att-other-name").disabled=true;
-    try{const result=await punch(p,x,a);setFeedback(feedback,(a==="in"?"ລົງເວລາເຂົ້າງານແລ້ວ":"ລົງເວລາອອກງານແລ້ວ")+(result.time?" · "+result.time:""),true);resetForm();if(container.isConnected)history.refresh()}catch(e){setFeedback(modalFeedback,msg(e))}
+    try{const result=await punch(p,x,a);setFeedback(feedback,(a==="in"?"ລົງເວລາເຂົ້າງານແລ້ວ":"ລົງເວລາອອກງານແລ້ວ")+(result.time?" · "+result.time:""),true);resetForm()}catch(e){setFeedback(modalFeedback,msg(e))}
     finally{submitting=false;pin.disabled=!selected;buttons.forEach(b=>b.disabled=false);q("#att-cancel").disabled=false;q("#att-other-name").disabled=false;paintPin()}
   };
 }
-export function mountPinSettings(container,names={}) {
-  container.innerHTML='<section class="card sl-attendance"><h2>ປ່ຽນລະຫັດລົງເວລາ</h2><p>ເລືອກຊື່ ໃສ່ລະຫັດເກົ່າ ແລະຕັ້ງລະຫັດໃໝ່ 6 ຕົວເລກ.</p><form><label>ພະນັກງານ<select name="slot" required>'+opt(names)+'</select></label><label>ລະຫັດເກົ່າ<input name="old" type="password" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" autocomplete="off" required></label><label>ລະຫັດໃໝ່<input name="next" type="password" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" autocomplete="new-password" required></label><label>ຢືນຢັນລະຫັດໃໝ່<input name="again" type="password" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" autocomplete="new-password" required></label><button type="submit" class="btn">ບັນທຶກ</button><div role="status"></div></form></section>';
+export function mountPinSettings(container,names={},onlySlot=null,onlyName="") {
+  const picker=onlySlot?'<b>'+esc(onlyName)+'</b><input type="hidden" name="slot" value="'+esc(onlySlot)+'">':'<label>ພະນັກງານ<select name="slot" required>'+opt(names)+'</select></label>';
+  container.innerHTML='<section class="card sl-attendance"><h2>ປ່ຽນລະຫັດລົງເວລາ</h2><p>ເລືອກຊື່ ໃສ່ລະຫັດເກົ່າ ແລະຕັ້ງລະຫັດໃໝ່ 6 ຕົວເລກ.</p><form>'+picker+'<label>ລະຫັດເກົ່າ<input name="old" type="password" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" autocomplete="off" required></label><label>ລະຫັດໃໝ່<input name="next" type="password" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" autocomplete="new-password" required></label><label>ຢືນຢັນລະຫັດໃໝ່<input name="again" type="password" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" autocomplete="new-password" required></label><button type="submit" class="btn">ບັນທຶກ</button><div role="status"></div></form></section>';
   const form=container.querySelector('form'), out=form.querySelector('[role=status]'), button=form.querySelector('button');
   form.onsubmit=async e=>{e.preventDefault();if(button.disabled)return;const d=new FormData(form);if(d.get('next')!==d.get('again')){setFeedback(out,"ລະຫັດໃໝ່ບໍ່ກົງກັນ");return}button.disabled=true;
     for(const n of ['old','next','again'])form.elements[n].value="";
