@@ -1,7 +1,8 @@
 // Front-end logic only; authentication and rules are required for actual use.
-export const roster = Object.freeze(Array.from({length:10},(_,i)=>{
+export const roster = Object.freeze(Array.from({length:6},(_,i)=>{
   const slot=String(i+1).padStart(2,'0');
-  return Object.freeze({slot,name:'ພະນັກງານ '+slot,email:'employee'+slot+'@sl-attendance.invalid'});
+  const color=["#97314a","#126f79","#7852a4","#b26814","#16754d","#3156a2"][i];
+  return Object.freeze({slot,name:'ພະນັກງານ '+slot,color,email:'employee'+slot+'@sl-attendance.invalid'});
 }));
 export const isPin = pin => /^\d{6}$/.test(pin);
 export function nextClock(state, action, newShiftId) {
