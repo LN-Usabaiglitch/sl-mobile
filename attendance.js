@@ -114,18 +114,30 @@ async function authorizeReview(email,pin,epoch){
 }
 function safeStaffColor(color){return /^#[0-9a-fA-F]{6}$/.test(color||"")?color:"#97314a"}
 const staffButtons=people=>people.map(p=>'<button type="button" data-slot="'+p.slot+'" style="--staff-color:'+safeStaffColor(p.color)+'"><span>'+p.slot+'</span><b>'+esc(p.name)+'</b></button>').join("");
+
+// A complete PIN submits once; incomplete or nonnumeric input never calls the server.
+function watchAutoPin(input,length,ready,submit,paint=()=>{},clearError=()=>{}){
+  input.addEventListener("input",()=>{
+    input.value=input.value.replace(/\D/g,"").slice(0,length);
+    clearError();paint();
+    if(input.value.length===length&&ready())submit();
+  });
+}
 function pinLogin(root,{self,people,title,onGrant,onCancel}){
   const epoch=reviewEpoch,pinLength=self?4:6;
-  root.innerHTML='<section class="att-protected card"><h3>'+esc(title)+'</h3><p>ຢືນຢັນ PIN '+pinLength+' ຕົວເລກກ່ອນເຂົ້າເບິ່ງ</p>'+(self?'<div class="att-name-grid" id="review-roster">'+staffButtons(people)+'</div>':"")+'<form id="review-form" '+(self?'hidden':'')+'><div id="review-name"></div><label for="review-pin">PIN '+pinLength+' ຕົວເລກ</label><input id="review-pin" type="password" inputmode="numeric" maxlength="6" pattern="'+(self?'[0-9]{4}|[0-9]{6}':'[0-9]{6}')+'" autocomplete="off" required><button class="btn att-confirm-btn" type="submit">ເຂົ້າເບິ່ງ</button><div role="status" id="review-feedback"></div></form><button type="button" class="btn g" id="review-cancel">ກັບຄືນ</button></section>';
+  root.innerHTML='<section class="att-protected card"><h3>'+esc(title)+'</h3><p>ຢືນຢັນ PIN '+pinLength+' ຕົວເລກກ່ອນເຂົ້າເບິ່ງ</p>'+(self?'<div class="att-name-grid" id="review-roster">'+staffButtons(people)+'</div>':"")+'<form id="review-form" '+(self?'hidden':'')+'><div id="review-name"></div><label for="review-pin">PIN '+pinLength+' ຕົວເລກ</label><input id="review-pin" type="password" inputmode="numeric" maxlength="'+pinLength+'" pattern="[0-9]{'+pinLength+'}" autocomplete="off" required><button class="btn att-confirm-btn att-auto-hidden" type="submit" hidden>ເຂົ້າເບິ່ງ</button><div role="status" id="review-feedback"></div></form><button type="button" class="btn g" id="review-cancel">ກັບຄືນ</button></section>';
   const form=root.querySelector("#review-form"),input=root.querySelector("#review-pin"),feedback=root.querySelector("#review-feedback"),button=form.querySelector("button");let selected=null,submitting=false;
-  if(self)root.querySelectorAll("[data-slot]").forEach(b=>b.onclick=()=>{if(submitting)return;selected=people.find(p=>p.slot===b.dataset.slot);root.querySelector("#review-name").textContent=selected?.name||"";form.hidden=false;input.value="";input.focus({preventScroll:false})});
+  const clearReviewError=()=>{input.removeAttribute("aria-invalid");feedback.dataset.pinState="";setFeedback(feedback,"")};
+  watchAutoPin(input,pinLength,()=>!submitting&&(!self||!!selected),()=>form.requestSubmit(),()=>{},clearReviewError);
+  if(!self)input.focus({preventScroll:false});
+  if(self)root.querySelectorAll("[data-slot]").forEach(b=>b.onclick=()=>{if(submitting)return;selected=people.find(p=>p.slot===b.dataset.slot);root.querySelector("#review-name").textContent=selected?.name||"";form.hidden=false;input.value="";clearReviewError();input.focus({preventScroll:false})});
   root.querySelector("#review-cancel").onclick=()=>{lockReview();onCancel?.()};
   form.onsubmit=async e=>{
-    e.preventDefault();if(submitting||self&&!selected)return;const pin=input.value;input.value="";if(!(self?isEmployeePin(pin):isPin(pin))){setFeedback(feedback,"ກະລຸນາໃສ່ PIN "+pinLength+" ຕົວເລກ");return}
-    submitting=true;button.disabled=true;
+    e.preventDefault();if(submitting||self&&!selected)return;const pin=input.value;if(pin.length!==pinLength||!/^\d+$/.test(pin))return;
+    submitting=true;button.disabled=true;input.disabled=true;feedback.dataset.pinState="busy";setFeedback(feedback,"ກຳລັງກວດລະຫັດ…");
     try{await authorizeReview(self?selected.email:managerEmail,pin,epoch);if(epoch!==reviewEpoch||!root.isConnected){lockReview();return}await onGrant(selected,epoch)}
-    catch(e){if(epoch===reviewEpoch){await signOut(reviewAuth).catch(()=>{});if(root.isConnected)setFeedback(feedback,msg(e))}}
-    finally{submitting=false;button.disabled=false}
+    catch(e){if(epoch===reviewEpoch){await signOut(reviewAuth).catch(()=>{});if(root.isConnected){input.value="";input.setAttribute("aria-invalid","true");feedback.dataset.pinState="error";setFeedback(feedback,msg(e))}}}
+    finally{submitting=false;button.disabled=false;input.disabled=false;if(input.isConnected&&root.isConnected&&epoch===reviewEpoch){input.value="";input.focus({preventScroll:false})}}
   };
 }
 function showProtectedReport(root,mode,people,loadExcel,onCancel){
@@ -174,16 +186,17 @@ export async function mountManagerSettings(root,shopDb,onBack){
 
 export async function mountAttendance(container,shopDb,names={},loadExcel,initialAction) {
   const people=cachedRoster(shopDb)||await warmRoster(shopDb);if(!container.isConnected)return;
-  container.innerHTML='<div class="att-access-tabs"><button type="button" data-mode="work" aria-pressed="true">ລົງເວລາ</button><button type="button" data-mode="self" aria-pressed="false">ສະຫຼຸບຂອງຂ້ອຍ</button><button type="button" data-mode="manager" aria-pressed="false">ສະຫຼຸບຜູ້ຈັດການ</button></div><section class="card sl-attendance" id="att-work"><header class="att-clock"><div class="att-clock-top"><span>SL-MOBILE · ລົງເວລາ</span><span>UTC+7</span></div><div id="att-live-time"></div><div id="att-live-date"></div><p>ເວລາລົງບັນທຶກໃຊ້ເວລາເຊີບເວີ</p></header><div class="att-actions"><button type="button" data-act="in" aria-pressed="false"><span>↳</span>ເຂົ້າງານ</button><button type="button" data-act="out" aria-pressed="false"><span>↗</span>ອອກງານ</button></div><dialog id="att-dialog" aria-labelledby="att-action-name"><form id="att-confirm" hidden><h3 id="att-action-name"></h3><div id="att-name-step"><p>ເລືອກຊື່ພະນັກງານ</p><div class="att-name-grid">'+staffButtons(people)+'</div></div><div id="att-pin-step" hidden><div class="att-selected"><b id="att-selected-name"></b><button type="button" id="att-other-name" class="btn g">ເລືອກຊື່ໃໝ່</button></div><label for="att-pin">ລະຫັດ 4 ຕົວເລກ</label><div class="att-pin-wrap"><div class="att-pin-cells" aria-hidden="true" style="grid-template-columns:repeat(4,minmax(0,1fr))"><span></span><span></span><span></span><span></span><span hidden></span><span hidden></span></div><input id="att-pin" type="password" inputmode="numeric" pattern="[0-9]{4}|[0-9]{6}" maxlength="6" autocomplete="off" aria-label="ລະຫັດ 4 ຕົວເລກ" required disabled></div><button type="submit" class="btn att-confirm-btn" disabled>ຢືນຢັນ</button></div><div id="att-modal-feedback" role="status"></div><button type="button" class="btn g" id="att-cancel">ຍົກເລີກ</button></form></dialog><div id="att-feedback" role="status"></div></section><div id="att-review-host" hidden></div>';
+  container.innerHTML='<div class="att-access-tabs"><button type="button" data-mode="work" aria-pressed="true">ລົງເວລາ</button><button type="button" data-mode="self" aria-pressed="false">ສະຫຼຸບຂອງຂ້ອຍ</button><button type="button" data-mode="manager" aria-pressed="false">ສະຫຼຸບຜູ້ຈັດການ</button></div><section class="card sl-attendance" id="att-work"><header class="att-clock"><div class="att-clock-top"><span>SL-MOBILE · ລົງເວລາ</span><span>UTC+7</span></div><div id="att-live-time"></div><div id="att-live-date"></div><p>ເວລາລົງບັນທຶກໃຊ້ເວລາເຊີບເວີ</p></header><div class="att-actions"><button type="button" data-act="in" aria-pressed="false"><span>↳</span>ເຂົ້າງານ</button><button type="button" data-act="out" aria-pressed="false"><span>↗</span>ອອກງານ</button></div><dialog id="att-dialog" aria-labelledby="att-action-name"><form id="att-confirm" hidden><h3 id="att-action-name"></h3><div id="att-name-step"><p>ເລືອກຊື່ພະນັກງານ</p><div class="att-name-grid">'+staffButtons(people)+'</div></div><div id="att-pin-step" hidden><div class="att-selected"><b id="att-selected-name"></b><button type="button" id="att-other-name" class="btn g">ເລືອກຊື່ໃໝ່</button></div><label for="att-pin">ລະຫັດ 4 ຕົວເລກ</label><div class="att-pin-wrap"><div class="att-pin-cells" aria-hidden="true" style="grid-template-columns:repeat(4,minmax(0,1fr))"><span></span><span></span><span></span><span></span><span hidden></span><span hidden></span></div><input id="att-pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" aria-label="ລະຫັດ 4 ຕົວເລກ" required disabled></div><button type="submit" class="btn att-confirm-btn att-auto-hidden" hidden disabled>ຢືນຢັນ</button></div><div id="att-modal-feedback" role="status"></div><button type="button" class="btn g" id="att-cancel">ຍົກເລີກ</button></form></dialog><div id="att-feedback" role="status"></div></section><div id="att-review-host" hidden></div>';
   const q=s=>container.querySelector(s);
   const dialog=q("#att-dialog"),modalFeedback=q("#att-modal-feedback"),form=q("#att-confirm"),nameStep=q("#att-name-step"),pin=q("#att-pin"),pinStep=q("#att-pin-step"),confirm=q(".att-confirm-btn"),feedback=q("#att-feedback"),buttons=[...container.querySelectorAll("[data-act]")],namesButtons=[...container.querySelectorAll("[data-slot]")];
   let action=null,selected="",submitting=false;
   const tick=()=>{if(!container.isConnected)return false;let now=Date.now();q("#att-live-time").textContent=timeText(now);q("#att-live-date").textContent=displayDate(localDay(now));return true};
   tick();const timer=setInterval(()=>{if(!tick())clearInterval(timer)},1000);
   const cells=[...container.querySelectorAll(".att-pin-cells span")];
-  const paintPin=()=>{pin.value=pin.value.replace(/\D/g,"").slice(0,6);const count=pin.value.length>4?6:4;cells[0].parentElement.style.gridTemplateColumns=`repeat(${count},minmax(0,1fr))`;cells.forEach((cell,i)=>{cell.hidden=i>=count;cell.textContent=i<pin.value.length?"•":"";cell.classList.toggle("att-filled",i<pin.value.length);cell.classList.toggle("att-current",i===pin.value.length)});confirm.disabled=submitting||!action||!selected||!isEmployeePin(pin.value)};
-  pin.addEventListener("input",paintPin);
-  const resetName=()=>{selected="";dialog.style.removeProperty("--staff-color");pin.value="";pin.disabled=true;nameStep.hidden=false;pinStep.hidden=true;paintPin()};
+  const clearPunchError=()=>{pin.removeAttribute("aria-invalid");dialog.classList.remove("att-pin-error");modalFeedback.dataset.pinState="";setFeedback(modalFeedback,"")};
+  const paintPin=()=>{pin.value=pin.value.replace(/\D/g,"").slice(0,4);const count=4;cells[0].parentElement.style.gridTemplateColumns=`repeat(${count},minmax(0,1fr))`;cells.forEach((cell,i)=>{cell.hidden=i>=count;cell.textContent=i<pin.value.length?"•":"";cell.classList.toggle("att-filled",i<pin.value.length);cell.classList.toggle("att-current",i===pin.value.length)});confirm.disabled=submitting||!action||!selected||!isNewEmployeePin(pin.value)};
+  watchAutoPin(pin,4,()=>!submitting&&!!action&&!!selected,()=>form.requestSubmit(),paintPin,clearPunchError);
+  const resetName=()=>{selected="";clearPunchError();dialog.style.removeProperty("--staff-color");pin.value="";pin.disabled=true;nameStep.hidden=false;pinStep.hidden=true;paintPin()};
   const resetForm=()=>{action=null;resetName();form.hidden=true;if(dialog.open){if(typeof dialog.close==="function")dialog.close();else dialog.removeAttribute("open")}setFeedback(modalFeedback,"");buttons.forEach(b=>b.setAttribute("aria-pressed","false"));paintPin()};
   paintPin();
   buttons.forEach(b=>b.onclick=()=>{if(submitting)return;resetForm();action=b.dataset.act;b.setAttribute("aria-pressed","true");form.hidden=false;q("#att-action-name").textContent=action==="in"?"ເຂົ້າງານ":"ອອກງານ";setFeedback(feedback,"");if(typeof dialog.showModal==="function")dialog.showModal();else dialog.setAttribute("open","")});
@@ -194,10 +207,10 @@ export async function mountAttendance(container,shopDb,names={},loadExcel,initia
   container.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>chooseMode(b.dataset.mode));
   if(initialAction==="in"||initialAction==="out")buttons.find(b=>b.dataset.act===initialAction)?.click();
   form.onsubmit=async e=>{
-    e.preventDefault();if(submitting||!action||!selected||!isEmployeePin(pin.value))return;
-    submitting=true;const p=selected,a=action,x=pin.value;pin.value="";paintPin();confirm.textContent="ກຳລັງບັນທຶກ…";setFeedback(modalFeedback,"ກຳລັງຢືນຢັນກັບເຊີບເວີ…");pin.disabled=true;buttons.forEach(b=>b.disabled=true);q("#att-cancel").disabled=true;q("#att-other-name").disabled=true;
-    try{const result=await punch(p,x,a);setFeedback(feedback,(a==="in"?"ລົງເວລາເຂົ້າງານແລ້ວ":"ລົງເວລາອອກງານແລ້ວ")+(result.time?" · "+result.time:""),true);resetForm()}catch(e){setFeedback(modalFeedback,msg(e))}
-    finally{submitting=false;confirm.textContent="ຢືນຢັນ";pin.disabled=!selected;buttons.forEach(b=>b.disabled=false);q("#att-cancel").disabled=false;q("#att-other-name").disabled=false;paintPin()}
+    e.preventDefault();if(submitting||!action||!selected||!isNewEmployeePin(pin.value))return;
+    submitting=true;const p=selected,a=action,x=pin.value;paintPin();modalFeedback.dataset.pinState="busy";confirm.textContent="ກຳລັງບັນທຶກ…";setFeedback(modalFeedback,"ກຳລັງຢືນຢັນກັບເຊີບເວີ…");pin.disabled=true;buttons.forEach(b=>b.disabled=true);q("#att-cancel").disabled=true;q("#att-other-name").disabled=true;
+    try{const result=await punch(p,x,a);setFeedback(feedback,(a==="in"?"ລົງເວລາເຂົ້າງານແລ້ວ":"ລົງເວລາອອກງານແລ້ວ")+(result.time?" · "+result.time:""),true);resetForm()}catch(e){pin.value="";pin.setAttribute("aria-invalid","true");dialog.classList.add("att-pin-error");modalFeedback.dataset.pinState="error";setFeedback(modalFeedback,msg(e))}
+    finally{submitting=false;confirm.textContent="ຢືນຢັນ";pin.disabled=!selected;buttons.forEach(b=>b.disabled=false);q("#att-cancel").disabled=false;q("#att-other-name").disabled=false;paintPin();if(selected&&pin.isConnected&&!pin.disabled)pin.focus({preventScroll:false})}
   };
 }
 export function mountPinSettings(container,names={},onlySlot=null,onlyName="") {
