@@ -54,27 +54,27 @@ async function changePin(slot,pin,fresh) {
 }
 function setFeedback(el,text,ok=false){el.textContent=text;el.dataset.ok=String(ok)}
 export function mountAttendance(container,shopDb,names={}) {
-  container.innerHTML='<section class="card sl-attendance"><header><h2>ເຂົ້າງານ / ອອກງານ</h2><p>ເລືອກຊື່ຂອງທ່ານ ແລ້ວລົງເວລາ</p></header><label for="att-person">ພະນັກງານ</label><select id="att-person">'+opt(names)+'</select><div class="att-actions"><button type="button" data-act="in" disabled>↳ ເຂົ້າງານ</button><button type="button" data-act="out" disabled>↗ ອອກງານ</button></div><form id="att-confirm" hidden><h3 id="att-action-name"></h3><label for="att-pin">ລະຫັດ 6 ຕົວເລກ</label><div class="att-pin-wrap"><div class="att-pin-cells" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div><input id="att-pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" aria-label="ລະຫັດ 6 ຕົວເລກ" required></div><button type="submit" class="btn att-confirm-btn">ຢືນຢັນ</button><button type="button" class="btn g" id="att-cancel">ຍົກເລີກ</button></form><div id="att-feedback" role="status"></div><hr><div class="att-summary-title"><h3>ສະຫຼຸບການລົງເວລາລ່າສຸດ</h3><button type="button" id="att-refresh" class="btn g">↻ ໂຫຼດໃໝ່</button></div><div id="att-summary"></div></section>';
+  container.innerHTML='<section class="card sl-attendance"><header><h2>ເຂົ້າງານ / ອອກງານ</h2><p>ກົດປຸ່ມເຂົ້າງານ ຫຼື ອອກງານ ເພື່ອລົງເວລາ</p></header><div class="att-actions"><button type="button" data-act="in" aria-pressed="false"><span>↳</span>ເຂົ້າງານ</button><button type="button" data-act="out" aria-pressed="false"><span>↗</span>ອອກງານ</button></div><form id="att-confirm" hidden><h3 id="att-action-name"></h3><label for="att-person">ເລືອກຊື່ພະນັກງານ</label><select id="att-person" required>'+opt(names)+'</select><div id="att-pin-step" hidden><label for="att-pin">ລະຫັດ 6 ຕົວເລກ</label><div class="att-pin-wrap"><div class="att-pin-cells" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div><input id="att-pin" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" aria-label="ລະຫັດ 6 ຕົວເລກ" required disabled></div><button type="submit" class="btn att-confirm-btn" disabled>ຢືນຢັນ</button></div><button type="button" class="btn g" id="att-cancel">ຍົກເລີກ</button></form><div id="att-feedback" role="status"></div><hr><div class="att-summary-title"><h3>ສະຫຼຸບການລົງເວລາລ່າສຸດ</h3><button type="button" id="att-refresh" class="btn g">↻ ໂຫຼດໃໝ່</button></div><div id="att-summary"></div></section>';
   const q=s=>container.querySelector(s);
-  const select=q("#att-person"), form=q("#att-confirm"), pin=q("#att-pin"), feedback=q("#att-feedback"), buttons=[...container.querySelectorAll("[data-act]")];
+  const select=q("#att-person"), form=q("#att-confirm"), pin=q("#att-pin"), pinStep=q("#att-pin-step"), confirm=q(".att-confirm-btn"), feedback=q("#att-feedback"), buttons=[...container.querySelectorAll("[data-act]")];
   let action=null,submitting=false;
   const cells=[...container.querySelectorAll(".att-pin-cells span")];
-  const paintPin=()=>{pin.value=pin.value.replace(/\D/g,"").slice(0,6);cells.forEach((cell,i)=>{cell.textContent=i<pin.value.length?"•":"";cell.classList.toggle("att-filled",i<pin.value.length);cell.classList.toggle("att-current",i===pin.value.length)})};
+  const paintPin=()=>{pin.value=pin.value.replace(/\D/g,"").slice(0,6);cells.forEach((cell,i)=>{cell.textContent=i<pin.value.length?"•":"";cell.classList.toggle("att-filled",i<pin.value.length);cell.classList.toggle("att-current",i===pin.value.length)});confirm.disabled=submitting||!action||!select.value||!isPin(pin.value)};
   pin.addEventListener("input",paintPin);paintPin();
-  const resetForm=()=>{action=null;pin.value="";paintPin();form.hidden=true;};
-  select.onchange=()=>{resetForm();buttons.forEach(b=>b.disabled=!select.value);setFeedback(feedback,"")};
-  buttons.forEach(b=>b.onclick=()=>{if(submitting||!select.value)return;action=b.dataset.act;form.hidden=false;q("#att-action-name").textContent=b.textContent;pin.value="";paintPin();pin.focus();setFeedback(feedback,"")});
+  const resetForm=()=>{action=null;select.value="";pin.value="";pin.disabled=true;pinStep.hidden=true;form.hidden=true;buttons.forEach(b=>b.setAttribute("aria-pressed","false"));paintPin()};
+  select.onchange=()=>{pin.value="";pinStep.hidden=!select.value;pin.disabled=!select.value;paintPin();setFeedback(feedback,"");if(select.value)pin.focus()};
+  buttons.forEach(b=>b.onclick=()=>{if(submitting)return;resetForm();action=b.dataset.act;b.setAttribute("aria-pressed","true");form.hidden=false;q("#att-action-name").textContent=action==="in"?"ເຂົ້າງານ":"ອອກງານ";setFeedback(feedback,"");select.focus()});
   q("#att-cancel").onclick=()=>{if(!submitting)resetForm()};
   form.onsubmit=async e=>{
-    e.preventDefault(); if(submitting||!action)return;
+    e.preventDefault(); if(submitting||!action||!select.value||!isPin(pin.value))return;
     submitting=true; const p=select.value,a=action,x=pin.value;pin.value="";paintPin();
-    select.disabled=true;buttons.forEach(b=>b.disabled=true);form.querySelectorAll("button").forEach(b=>b.disabled=true);
+    select.disabled=true;pin.disabled=true;buttons.forEach(b=>b.disabled=true);q("#att-cancel").disabled=true;
     try{
       const result=await punch(p,x,a);
       setFeedback(feedback,(a==="in"?"ລົງເວລາເຂົ້າງານແລ້ວ":"ລົງເວລາອອກງານແລ້ວ")+(result.time?" · "+result.time:""),true);
-      resetForm();select.value=""; await renderSummary();
+      resetForm(); await renderSummary();
     } catch(e){setFeedback(feedback,msg(e))}
-    finally{submitting=false;select.disabled=false;buttons.forEach(b=>b.disabled=!select.value);form.querySelectorAll("button").forEach(b=>b.disabled=false)}
+    finally{submitting=false;select.disabled=false;pin.disabled=!select.value;buttons.forEach(b=>b.disabled=false);q("#att-cancel").disabled=false;paintPin()}
   };
   let fetching=false;
   async function renderSummary(){
