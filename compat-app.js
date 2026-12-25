@@ -1,7 +1,7 @@
 // app.js
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut, updatePassword, reauthenticateWithCredential, EmailAuthProvider, verifyBeforeUpdateEmail } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, runTransaction, getDocs } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, onSnapshot, setDoc, updateDoc, deleteDoc, runTransaction, getDocs, getDocFromServer } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js?v=20261106h";
 
 // print.js?v=20261106h
@@ -264,6 +264,38 @@ $("#lf").onsubmit = async (e) => {
     $("#lerr").textContent = "ອີເມວ ຫຼື ລະຫັດຜ່ານບໍ່ຖືກຕ້ອງ";
   }
 };
+
+let teamDockUrl=null,teamDockEpoch=0;
+function syncTeamDock(){
+  const app=$("#app"),el=$("#teamDock");
+  if(!app||!el)return;
+  const show=!!teamDockUrl&&!!auth.currentUser&&view==="jobs"&&!repairGroup;
+  app.classList.toggle("team-dock-visible",show);el.hidden=!show;
+}
+function clearTeamDock(){
+  teamDockEpoch++;
+  if(teamDockUrl) URL.revokeObjectURL(teamDockUrl);
+  teamDockUrl=null;const pic=$("#teamDockPhoto");if(pic)pic.removeAttribute("src");syncTeamDock();
+}
+async function loadTeamDock(user){
+  const token=teamDockEpoch;
+  try{
+    // Team image is encrypted at rest in the public hosting repo; the key is only readable by the shop's signed-in account.
+    const snap=await getDocFromServer(doc(fdb,"settings","slMobileTeamDock"));
+    if(!snap.exists()||token!==teamDockEpoch||auth.currentUser?.uid!==user.uid)return;
+    const raw=Uint8Array.from(atob(snap.data().key),c=>c.charCodeAt(0));
+    const key=await crypto.subtle.importKey("raw",raw,"AES-GCM",false,["decrypt"]);
+    const response=await fetch(new URL("./team-dock-v1.enc",import.meta.url));if(!response.ok)return;
+    const packed=new Uint8Array(await response.arrayBuffer());
+    const bytes=await crypto.subtle.decrypt({name:"AES-GCM",iv:packed.slice(0,12)},key,packed.slice(12));
+    if(token!==teamDockEpoch||auth.currentUser?.uid!==user.uid)return;
+    const url=URL.createObjectURL(new Blob([bytes],{type:"image/webp"})),pic=$("#teamDockPhoto");
+    if(!pic){URL.revokeObjectURL(url);return}
+    pic.onload=()=>{if(token!==teamDockEpoch||auth.currentUser?.uid!==user.uid){URL.revokeObjectURL(url);return}teamDockUrl=url;syncTeamDock()};
+    pic.onerror=()=>{URL.revokeObjectURL(url)};pic.src=url;
+  }catch{} // Visual enhancement must never block timekeeping or repair jobs.
+}
+
 onAuthStateChanged(auth, (u) => {
   const bt = document.getElementById("boot");
   if (bt) bt.style.display = "none";
@@ -272,6 +304,7 @@ onAuthStateChanged(auth, (u) => {
   unsubs.forEach((f) => f());
   unsubs = [];
   repairSignedIn = !!u;
+  clearTeamDock();
   const attendanceSession=++attendanceSessionId;if(attendanceApi)attendanceApi.clearRoster();
   shopReady = false;
   loaded = false;
@@ -289,6 +322,7 @@ onAuthStateChanged(auth, (u) => {
   }
   $("#login").style.display = "none";
   $("#app").style.display = "flex";
+  loadTeamDock(u);
   refreshMonthlyGate();
   getAttendanceModule().then(a=>{if(attendanceSession===attendanceSessionId&&auth.currentUser?.uid===u.uid)return a.warmRoster(fdb)}).catch(()=>{});
   unsubs.push(onSnapshot(SH, (s) => {
@@ -313,7 +347,7 @@ onAuthStateChanged(auth, (u) => {
 // Attendance is lazy-loaded to preserve repair operations if its separate module is unavailable.
 var attendanceModule=null,attendanceApi=null,attendanceSessionId=0;
 function getAttendanceModule(){
-  if(!attendanceModule)attendanceModule=import("./attendance.js?v=20261225l").then(a=>{attendanceApi=a;return a}).catch(e=>{attendanceModule=null;throw e});
+  if(!attendanceModule)attendanceModule=import("./attendance.js?v=20261225m").then(a=>{attendanceApi=a;return a}).catch(e=>{attendanceModule=null;throw e});
   return attendanceModule;
 }
 function vAttendance(){
@@ -335,6 +369,7 @@ function navDraw() {
   const mast=$("#repairMast"),nav=$("#nav");
   if(mast.dataset.shopName!==S.name||!mast.firstElementChild){mast.dataset.shopName=S.name;mast.innerHTML='<div class="repair-mark" aria-hidden="true"><img src="sl-mobile-logo.jpeg" alt="" width="38" height="38"></div><div class="repair-mast-name"><strong>'+esc2(S.name)+'</strong><small>ຈັດການງານສ້ອມ</small></div><button class="repair-logout" onclick="logout()">ອອກລະບົບ</button>'}
   if(nav.dataset.slLayout!=="stable-v2"){nav.dataset.slLayout="stable-v2";nav.innerHTML="<h1>"+esc2(S.name)+'</h1><small class="build-tag">NEW 14.12.2026 N</small>'+it.map(([k,icon,label])=>'<button data-route="'+k+'" onclick="'+(k==="jobs"?"chooseRepairGroup(\'\')":"go(\'"+k+"\')")+'"><span class="repair-nav-glyph" aria-hidden="true">'+icon+'</span> <span>'+label+'</span></button>').join("")+'<span class="sp"></span><button class="repair-desktop-logout" onclick="logout()">ອອກລະບົບ</button>'}
+  syncTeamDock();
   const title=nav.querySelector("h1");if(title&&title.textContent!==S.name)title.textContent=S.name;
   nav.querySelectorAll("button[data-route]").forEach(b=>{const active=b.dataset.route===on;if(b.classList.contains("on")!==active)b.classList.toggle("on",active);if(active){if(b.getAttribute("aria-current")!=="page")b.setAttribute("aria-current","page")}else if(b.hasAttribute("aria-current"))b.removeAttribute("aria-current")});
 }
@@ -389,7 +424,7 @@ var go = (v, id) => {
   scrollTo(0,0);
   if(changed&&v!=="attendance"&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches){const main=$("#m");if(main&&typeof main.animate==="function")main.animate([{opacity:.86,transform:"translateY(4px)"},{opacity:1,transform:"translateY(0)"}],{duration:180,easing:"ease-out"})}
 };
-var logout=()=>{if(attendanceApi){attendanceApi.lockReview();attendanceApi.clearRoster()}return signOut(auth)};
+var logout=()=>{clearTeamDock();if(attendanceApi){attendanceApi.lockReview();attendanceApi.clearRoster()}return signOut(auth)};
 var stat = (s) => {
   repairGroup = "all";
   fs = s;
@@ -682,6 +717,45 @@ function refreshMonthlyGate() {
   if (!shopReady || !monthlySourceReady) $("#monthInfo").textContent = "ກຳລັງໂຫຼດຂໍ້ມູນ…";
   else if (!b.disabled && $("#monthInfo").textContent === "ກຳລັງໂຫຼດຂໍ້ມູນ…") $("#monthInfo").textContent = "";
 }
+
+const xlStyleXML=()=>{
+  const font=(size,bold,color)=>'<font>'+(bold?'<b/>':'')+'<sz val="'+size+'"/><color rgb="FF'+color+'"/><name val="Phetsarath OT"/><family val="2"/></font>';
+  const fill=c=>'<fill><patternFill patternType="solid"><fgColor rgb="FF'+c+'"/><bgColor indexed="64"/></patternFill></fill>';
+  const xf=(fontId,fillId,fmt=0,borderId=1,align="center")=>'<xf numFmtId="'+fmt+'" fontId="'+fontId+'" fillId="'+fillId+'" borderId="'+borderId+'" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="'+align+'" vertical="center" wrapText="1"/></xf>';
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="4">'+font(11,false,"3A2930")+font(17,true,"FFFFFF")+font(11,true,"FFFFFF")+font(11,true,"681626")+'</fonts><fills count="6"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'+fill("681626")+fill("FAE9EF")+fill("FFFFFF")+fill("F8F1F4")+'</fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFE8D8DF"/></left><right style="thin"><color rgb="FFE8D8DF"/></right><top style="thin"><color rgb="FFE8D8DF"/></top><bottom style="thin"><color rgb="FFE8D8DF"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="13"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'+xf(1,2,0,0,"left")+xf(3,3,0,0,"left")+xf(2,2)+xf(0,4)+xf(0,5)+xf(3,3)+xf(0,4,3)+xf(0,5,3)+xf(0,4,2)+xf(0,5,2)+xf(3,3,3)+xf(3,3,2)+'</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+};
+
+function writeRepairStyled(XLSX,book,filename){
+  try{
+    const summaries=[];
+    for(const name of book.SheetNames){
+      const ws=book.Sheets[name],range=XLSX.utils.decode_range(ws["!ref"]||"A1:A1");
+      const summary=name==="ສະຫຼຸບ",headers=new Set([1]);
+      ws["!rows"]=[{hpt:34}];
+      if(summary){
+        ws["!merges"]=ws["!merges"]||[];
+        for(let r=0;r<=range.e.r;r++){
+          const left=ws[XLSX.utils.encode_cell({r,c:0})],right=ws[XLSX.utils.encode_cell({r,c:1})];
+          if(left&&!right&&typeof left.v==="string"){
+            headers.add(r+1);ws["!rows"][r]={hpt:27};
+            if(range.e.c>=1)ws["!merges"].push({s:{r,c:0},e:{r,c:1}});
+          }
+        }
+      }
+      summaries.push({summary,headers});
+    }
+    const zip=XLSX.CFB.read(new Uint8Array(XLSX.write(book,{bookType:"xlsx",type:"array"})),{type:"array"}),enc=new TextEncoder(),dec=new TextDecoder();
+    const mutate=(path,fn)=>{const entry=XLSX.CFB.find(zip,path);if(!entry)throw Error("XLSX_STYLE");const data=enc.encode(fn(dec.decode(entry.content)));entry.content=data;entry.size=data.length};
+    mutate("/xl/styles.xml",()=>xlStyleXML());
+    for(let i=0;i<summaries.length;i++){
+      const meta=summaries[i];
+      mutate("/xl/worksheets/sheet"+(i+1)+".xml",xml=>xml.replace(/<sheetViews>.*?<\/sheetViews>/s,'<sheetViews><sheetView showGridLines="0" workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A2" sqref="A2"/></sheetView></sheetViews>').replace(/<c\b([^>]*?\br="([A-Z]+)(\d+)"[^>]*?)>/g,(_,attrs,col,row)=>{const r=Number(row),style=meta.headers.has(r)?3:meta.summary&&r===3?6:r%2?4:5;return '<c'+attrs.replace(/\s+s="\d+"/g,"")+' s="'+style+'">'}));
+    }
+    const bytes=XLSX.CFB.write(zip,{fileType:"zip",type:"array",compression:true}),url=URL.createObjectURL(new Blob([bytes instanceof Uint8Array?bytes:new Uint8Array(bytes)],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
+    const a=document.createElement("a");a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  }catch(e){XLSX.writeFile(book,filename)}
+}
+
 let excelPending;
 function loadExcel() {
   if (window.XLSX) return Promise.resolve(window.XLSX);
@@ -734,7 +808,7 @@ async function downloadPreviousMonth() {
     sum["!cols"] = [{ wch: 36 }, { wch: 16 }];
     XLSX.utils.book_append_sheet(book, sum, "ສະຫຼຸບ");
     XLSX.utils.book_append_sheet(book, data, "ລາຍການງານ");
-    XLSX.writeFile(book, "SL-Mobile_" + period + ".xlsx");
+    writeRepairStyled(XLSX,book,"SL-Mobile_" + period + ".xlsx");
     info.textContent = "ເລີ່ມດາວໂຫຼດ Excel ແລ້ວ…";
     try {
       await setDoc(SH, { monthlyReportPeriod: period }, { merge: true });
@@ -1871,7 +1945,7 @@ function writeSelectedExcel(XLSX) {
   XLSX.utils.book_append_sheet(wb, w2, "ສະຫຼຸບ");
   XLSX.utils.book_append_sheet(wb, w3, "ປະຫວັດສະຖານະ");
   const m = $("#x_m").value, custom = $("#x_f").value || $("#x_t").value;
-  XLSX.writeFile(wb, "sl-mobile_" + (custom || !m ? ymd(r[0]) + "_" + ymd(r[1]) : m) + ".xlsx");
+  writeRepairStyled(XLSX,wb,"sl-mobile_" + (custom || !m ? ymd(r[0]) + "_" + ymd(r[1]) : m) + ".xlsx");
   toast("ດາວໂຫຼດແລ້ວ " + L.length + " ງານ");
 }
 function lst(key, title, col) {

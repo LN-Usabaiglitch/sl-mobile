@@ -67,28 +67,62 @@ async function listPeriod(db,people,period){
 }
 const lunchOf=(p,deduct)=>deduct?Math.min(p.total??p.duration,p.lunch||0):0;
 const totals=(p,deduct)=>[hoursText(p.total),hoursText(lunchOf(p,deduct)),hoursText(p.total-lunchOf(p,deduct)),+((p.total-lunchOf(p,deduct))/HOUR).toFixed(4)];
-export function excelRows(result,deduct=false){
-  const summary=[["ລຳດັບ","ຊື່ພະນັກງານ","ມື້ທີ່ເຮັດວຽກ","ເວລາເຕັມ","ຫັກພັກທ່ຽງ","ເວລາສຸດທິ","ຊົ່ວໂມງສຸດທິ","ມື້ຍັງບໍ່ອອກງານ"],...result.summary.map(p=>[p.slot,p.name,p.workedDays,...totals(p,deduct),p.pending])];
-  const daily=[["ວັນທີ","ລຳດັບ","ຊື່ພະນັກງານ","ຈຳນວນຮອບ","ເວລາເຕັມ","ຫັກພັກທ່ຽງ","ເວລາສຸດທິ","ຊົ່ວໂມງສຸດທິ","ຮອບຍັງບໍ່ອອກງານ"]];
-  const punches=[["ວັນທີ","ລຳດັບ","ຊື່ພະນັກງານ","ຮອບ","ເວລາເຂົ້າຈິງ","ເວລາອອກຈິງ","ເວລາເຕັມ","ຫັກພັກທ່ຽງ","ເວລາສຸດທິ","ຊົ່ວໂມງສຸດທິ","ສະຖານະ"]];
+export function excelRows(result,deduct=false,rates=null){
+  const manager=rates!==null,rateHeaders=manager?["ຄ່າແຮງ/ຊມ (ກີບ)","ຄ່າແຮງລວມ (ກີບ)"]:[];
+  const wage=p=>manager?[Number.isSafeInteger(rates[p.slot])?rates[p.slot]:"",payAmount(p,deduct,rates[p.slot])??""]:[];
+  const summary=[["ລຳດັບ","ຊື່ພະນັກງານ","ມື້ເຮັດວຽກ","ເວລາເຕັມ","ຫັກພັກທ່ຽງ","ເວລາສຸດທິ","ຊົ່ວໂມງສຸດທິ","ມື້ບໍ່ຄົບ",...rateHeaders],...result.summary.map(p=>[p.slot,p.name,p.workedDays,...totals(p,deduct),p.pending,...wage(p)])];
+  const daily=[["ວັນທີ","ລຳດັບ","ຊື່ພະນັກງານ","ຈຳນວນຮອບ","ເວລາເຕັມ","ຫັກພັກທ່ຽງ","ເວລາສຸດທິ","ຊົ່ວໂມງສຸດທິ","ຮອບບໍ່ຄົບ",...rateHeaders]];
+  const punches=[["ວັນທີ","ລຳດັບ","ຊື່ພະນັກງານ","ຮອບ","ເວລາເຂົ້າ","ເວລາອອກ","ເວລາເຕັມ","ຫັກພັກທ່ຽງ","ເວລາສຸດທິ","ຊົ່ວໂມງສຸດທິ","ສະຖານະ"]];
   for(const day of result.reports)for(const p of day.people){
-    daily.push([displayDate(day.date),p.slot,p.name,p.shifts.length,...totals(p,deduct),p.pending]);
+    daily.push([displayDate(day.date),p.slot,p.name,p.shifts.length,...totals(p,deduct),p.pending,...wage(p)]);
     p.shifts.forEach((s,i)=>punches.push([displayDate(day.date),p.slot,p.name,i+1,timestampText(s.inMs),timestampText(s.outMs),...(s.outMs==null?["","","",""]:totals({total:s.duration,lunch:s.lunch},deduct)),s.outMs==null?"ຍັງບໍ່ອອກງານ":"ຄົບຮອບ"]));
   }
-  return {summary,daily,punches};
+  const sumPay=manager?result.summary.map(p=>payAmount(p,deduct,rates[p.slot])):[];
+  const totalRow=["","ລວມ",result.summary.reduce((s,p)=>s+p.workedDays,0),...totals(result,deduct),result.pending,...(manager?["",sumPay.every(v=>v!==null)?sumPay.reduce((s,v)=>s+v,0):""]:[])];
+  return {summary,daily,punches,totalRow};
 }
-function writeBook(XLSX,result,deduct){
-  const wb=XLSX.utils.book_new(),rows=excelRows(result,deduct);
-  for(const [name,data,widths] of [
-    ["ສະຫຼຸບ",rows.summary,[10,24,23,18,20,18,20,26]],
-    ["ລາຍວັນ",rows.daily,[14,10,24,15,18,20,18,20,25]],
-    ["ເວລາແຕ່ລະຮອບ",rows.punches,[14,10,24,10,24,24,18,20,18,20,22]]
-  ]){
-    const ws=XLSX.utils.aoa_to_sheet(data);
-    ws["!cols"]=widths.map(wch=>({wch}));ws["!autofilter"]={ref:"A1:"+XLSX.utils.encode_col(data[0].length-1)+data.length};
+const xlStyleXML=()=>{
+  const font=(size,bold,color)=>'<font>'+(bold?'<b/>':'')+'<sz val="'+size+'"/><color rgb="FF'+color+'"/><name val="Phetsarath OT"/><family val="2"/></font>';
+  const fill=c=>'<fill><patternFill patternType="solid"><fgColor rgb="FF'+c+'"/><bgColor indexed="64"/></patternFill></fill>';
+  const xf=(fontId,fillId,fmt=0,borderId=1,align="center")=>'<xf numFmtId="'+fmt+'" fontId="'+fontId+'" fillId="'+fillId+'" borderId="'+borderId+'" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="'+align+'" vertical="center" wrapText="1"/></xf>';
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="4">'+font(11,false,"3A2930")+font(17,true,"FFFFFF")+font(11,true,"FFFFFF")+font(11,true,"681626")+'</fonts><fills count="6"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'+fill("681626")+fill("FAE9EF")+fill("FFFFFF")+fill("F8F1F4")+'</fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFE8D8DF"/></left><right style="thin"><color rgb="FFE8D8DF"/></right><top style="thin"><color rgb="FFE8D8DF"/></top><bottom style="thin"><color rgb="FFE8D8DF"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="13"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'+xf(1,2,0,0,"left")+xf(3,3,0,0,"left")+xf(2,2)+xf(0,4)+xf(0,5)+xf(3,3)+xf(0,4,3)+xf(0,5,3)+xf(0,4,2)+xf(0,5,2)+xf(3,3,3)+xf(3,3,2)+'</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+};
+export function buildAttendanceExcel(XLSX,result,deduct,rates=null){
+  const wb=XLSX.utils.book_new(),rows=excelRows(result,deduct,rates),manager=rates!==null;
+  const wins=[
+    ["ສະຫຼຸບ",rows.summary,[10,24,16,18,18,18,18,15,...(manager?[23,24]:[])],["G"],manager?["I","J"]:[],rows.totalRow],
+    ["ລາຍວັນ",rows.daily,[14,10,24,15,18,18,18,18,15,...(manager?[23,24]:[])],["H"],manager?["J","K"]:[],null],
+    ["ເວລາແຕ່ລະຮອບ",rows.punches,[14,10,24,10,24,24,18,18,18,18,22],["J"],[],null]
+  ],meta=[];
+  for(const [name,data,widths,decimalCols,moneyCols,total] of wins){
+    const lastCol=XLSX.utils.encode_col(data[0].length-1);
+    const subtitle=displayDate(result.period.key)+" · "+(deduct?"ຫັກພັກທ່ຽງ 12:00–13:00":"ບໍ່ຫັກພັກທ່ຽງ")+(manager?" · ຄ່າແຮງຈາກອັດຕາປັດຈຸບັນ":"");
+    const matrix=[["SL-MOBILE  |  "+name], [subtitle], [], ...data];
+    if(total)matrix.push(total);
+    const ws=XLSX.utils.aoa_to_sheet(matrix);ws["!cols"]=widths.map(wch=>({wch}));
+    ws["!rows"]=matrix.map((_,i)=>({hpt:i===0?32:i===1?23:i===2?8:i===3?34:25}));
+    ws["!merges"]=[{s:{r:0,c:0},e:{r:0,c:data[0].length-1}},{s:{r:1,c:0},e:{r:1,c:data[0].length-1}}];
+    ws["!autofilter"]={ref:"A4:"+lastCol+(data.length+3)};
     XLSX.utils.book_append_sheet(wb,ws,name);
+    meta.push({decimalCols,moneyCols,totalRow:total?matrix.length:null});
   }
-  XLSX.writeFile(wb,"SL-Mobile-Attendance-"+result.period.key+".xlsx");
+  const zip=XLSX.CFB.read(new Uint8Array(XLSX.write(wb,{bookType:"xlsx",type:"array"})),{type:"array"});
+  const encoder=new TextEncoder(),decoder=new TextDecoder();
+  const mutate=(path,fn)=>{const entry=XLSX.CFB.find(zip,path);if(!entry)throw Error("XLSX_STYLE_ENTRY");const bytes=encoder.encode(fn(decoder.decode(entry.content)));entry.content=bytes;entry.size=bytes.length};
+  mutate("/xl/styles.xml",()=>xlStyleXML());
+  for(let i=0;i<meta.length;i++){
+    const m=meta[i];
+    mutate("/xl/worksheets/sheet"+(i+1)+".xml",xml=>xml.replace(/<sheetViews>.*?<\/sheetViews>/s,'<sheetViews><sheetView showGridLines="0" workbookViewId="0"><pane ySplit="4" topLeftCell="A5" activePane="bottomLeft" state="frozen"/><selection pane="bottomLeft" activeCell="A5" sqref="A5"/></sheetView></sheetViews>').replace(/<c\b([^>]*?\br="([A-Z]+)(\d+)"[^>]*?)>/g,(_,attrs,col,row)=>{
+      const r=Number(row),isTotal=r===m.totalRow,odd=r%2===1;let style=r===1?1:r===2?2:r===4?3:isTotal?6:odd?4:5;
+      if(r>4){if(m.moneyCols.includes(col))style=isTotal?11:odd?7:8;else if(m.decimalCols.includes(col))style=isTotal?12:odd?9:10}
+      return '<c'+attrs.replace(/\s+s="\d+"/g,"")+' s="'+style+'">';
+    }));
+  }
+  const bytes=XLSX.CFB.write(zip,{fileType:"zip",type:"array",compression:true});return bytes instanceof Uint8Array?bytes:new Uint8Array(bytes);
+}
+function writeBook(XLSX,result,deduct,rates=null){
+  const bytes=buildAttendanceExcel(XLSX,result,deduct,rates),url=URL.createObjectURL(new Blob([bytes],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
+  const a=document.createElement("a");a.href=url;a.download="SL-Mobile-Attendance-"+result.period.key+".xlsx";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
 const shiftsMarkup=(p,date,canReset=false)=>p.shifts.length?p.shifts.map((s,i)=>'<div class="att-history-shift"><small>ຮອບ '+(i+1)+'</small><span><b class="att-in">'+esc(shortDate(s.inMs,date))+'</b><span class="att-time-arrow">→</span><b class="att-out">'+esc(shortDate(s.outMs,date))+'</b></span><strong>'+ (s.outMs==null?'ລໍອອກງານ':hoursText(s.duration))+'</strong>'+ (canReset?'<button type="button" class="btn g att-reset-shift" style="grid-column:1/-1;color:#a21736;border-color:#a21736;justify-self:end" data-reset-slot="'+esc(p.slot)+'" data-reset-id="'+esc(s.id)+'">↺ ຍົກເລີກລາຍການ</button>':'')+'</div>').join(""):'<p class="att-no-punch">ຍັງບໍ່ມີບັນທຶກ</p>';
 const safeColor=c=>/^#[0-9a-fA-F]{6}$/.test(c||"")?c:"#97314a";
@@ -180,7 +214,7 @@ export function mountHistory(root, db, people, loadExcel, managerUid=null){
   }
   q("#att-prev").onclick=()=>move(-1);next.onclick=()=>move(1);q("#att-today").onclick=()=>{day.value=today();month.value=today().slice(0,7);refresh()};
   q("#att-hist-reload").onclick=refresh;
-  exportBtn.onclick=async()=>{if(!result||typeof loadExcel!=="function")return;const snapshot=result,selectedDeduct=deduct;exportBtn.disabled=true;try{const X=await loadExcel();if(result===snapshot&&root.isConnected)writeBook(X,snapshot,selectedDeduct)}catch(e){window.alert("ດາວໂຫຼດ Excel ບໍ່ສຳເລັດ")}finally{if(result===snapshot&&root.isConnected)exportBtn.disabled=false}};
+  exportBtn.onclick=async()=>{if(!result||typeof loadExcel!=="function")return;const snapshot=result,selectedDeduct=deduct,selectedRates=managerUid&&rates?{...rates}:null;exportBtn.disabled=true;try{const X=await loadExcel();if(result===snapshot&&root.isConnected)writeBook(X,snapshot,selectedDeduct,selectedRates)}catch(e){window.alert("ດາວໂຫຼດ Excel ບໍ່ສຳເລັດ")}finally{if(result===snapshot&&root.isConnected)exportBtn.disabled=false}};
   if(managerUid)getDocFromServer(doc(db,"attendanceSettings","rates")).then(s=>{if(active&&root.isConnected){rates=s.exists()?s.data():{};render()}}).catch(()=>{if(active&&root.isConnected){rates=null;q("#att-history-sync").textContent="ໂຫຼດຄ່າແຮງບໍ່ໄດ້";render()}});
   const liveTimer=setInterval(()=>{if(active&&root.isConnected&&result?.period.mode==="day"&&result.period.key===today()&&result.pending&&!resetting)render()},60000);
   refresh();return {refresh,clear:()=>{active=false;clearInterval(liveTimer);request++;result=null;rates=null;periodCache.clear();root.innerHTML=""}};

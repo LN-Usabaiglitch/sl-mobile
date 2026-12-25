@@ -350,6 +350,16 @@ body:has(#slInstall:not([hidden])) #login{min-height:calc(100dvh - 53px)}
 #review-pin[aria-invalid=true]{border:2px solid #d32638!important;background:#fff0f1!important;box-shadow:0 0 0 2px #f8ccd1!important}
 #review-feedback[data-pin-state=error],#att-modal-feedback[data-pin-state=error]{color:#c31e32!important;font-weight:700}
 #review-feedback[data-pin-state=busy],#att-modal-feedback[data-pin-state=busy]{color:#79515d!important}
+</style><style id="team-dock-style">
+#teamDock{display:none}
+@media(max-width:710px) and (min-height:480px){
+ #app.team-dock-visible #teamDock:not([hidden]){display:block;position:fixed;left:0;right:0;bottom:0;height:clamp(135px,39vw,173px);z-index:7;overflow:hidden;pointer-events:none;background:#46222a;box-shadow:0 -7px 22px #31101b24;border-radius:22px 22px 0 0}
+ #teamDockPhoto{display:block;width:100%;height:100%;object-fit:cover;object-position:center 31%}
+ #teamDock:after{content:"";position:absolute;inset:48% 0 0;background:linear-gradient(transparent,rgba(255,255,255,.78));backdrop-filter:blur(3px);mask-image:linear-gradient(transparent,#000 55%);pointer-events:none}
+ #app.team-dock-visible #nav{background:rgba(255,255,255,.86);backdrop-filter:blur(14px) saturate(1.25);-webkit-backdrop-filter:blur(14px) saturate(1.25);border-top:1px solid #ffffffaa;box-shadow:0 -5px 15px #38101d20}
+ #app.team-dock-visible #m{padding-bottom:calc(clamp(150px,43vw,188px) + env(safe-area-inset-bottom,0px))}
+ #app.team-dock-visible #nav button{font-weight:700;text-shadow:0 1px 0 #ffffff90}
+}
 </style></head><body>
 <div id="slIntro" aria-label="SL-Mobile" hidden>
   <div><div class="sl-intro-art"><span class="sl-intro-orbit" aria-hidden="true"></span><svg class="sl-gear sl-gear-a" aria-hidden="true" viewBox="0 0 100 100"><polygon points="84.00,50.00 94.62,55.87 93.47,61.65 81.41,63.01 79.44,67.00 85.70,77.39 81.82,81.82 70.70,76.97 67.00,79.44 67.22,91.57 61.65,93.47 54.44,83.71 50.00,84.00 44.13,94.62 38.35,93.47 36.99,81.41 33.00,79.44 22.61,85.70 18.18,81.82 23.03,70.70 20.56,67.00 8.43,67.22 6.53,61.65 16.29,54.44 16.00,50.00 5.38,44.13 6.53,38.35 18.59,36.99 20.56,33.00 14.30,22.61 18.18,18.18 29.30,23.03 33.00,20.56 32.78,8.43 38.35,6.53 45.56,16.29 50.00,16.00 55.87,5.38 61.65,6.53 63.01,18.59 67.00,20.56 77.39,14.30 81.82,18.18 76.97,29.30 79.44,33.00 91.57,32.78 93.47,38.35 83.71,45.56" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><circle cx="50" cy="50" r="17" fill="none" stroke="currentColor" stroke-width="4"/></svg><svg class="sl-gear sl-gear-b" aria-hidden="true" viewBox="0 0 100 100"><polygon points="84.00,50.00 94.62,55.87 93.47,61.65 81.41,63.01 79.44,67.00 85.70,77.39 81.82,81.82 70.70,76.97 67.00,79.44 67.22,91.57 61.65,93.47 54.44,83.71 50.00,84.00 44.13,94.62 38.35,93.47 36.99,81.41 33.00,79.44 22.61,85.70 18.18,81.82 23.03,70.70 20.56,67.00 8.43,67.22 6.53,61.65 16.29,54.44 16.00,50.00 5.38,44.13 6.53,38.35 18.59,36.99 20.56,33.00 14.30,22.61 18.18,18.18 29.30,23.03 33.00,20.56 32.78,8.43 38.35,6.53 45.56,16.29 50.00,16.00 55.87,5.38 61.65,6.53 63.01,18.59 67.00,20.56 77.39,14.30 81.82,18.18 76.97,29.30 79.44,33.00 91.57,32.78 93.47,38.35 83.71,45.56" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><circle cx="50" cy="50" r="17" fill="none" stroke="currentColor" stroke-width="4"/></svg><img class="sl-intro-logo" src="sl-mobile-logo.jpeg" alt="SL-Mobile" width="152" height="152"></div>
@@ -400,7 +410,7 @@ setTimeout(function() {
 </script>
 
 <div id="login" style="display:none"><form class="card" id="lf"><h2>SL-Mobile <small id="login-build" class="build-tag"></small></h2><label>ອີເມວ</label><input id="le" type="email" autocomplete="username" required><label>ລະຫັດຜ່ານ</label><input id="lp" type="password" autocomplete="current-password" required><button class="btn" style="width:100%;margin-top:12px">ເຂົ້າສູ່ລະບົບ</button><p id="lerr" style="color:#c0392b"></p></form></div>
-<div id="app" style="display:none"><header class="repair-mast" id="repairMast"></header><nav id="nav" aria-label="ເມນູຫຼັກ"></nav><main id="m"></main></div>
+<div id="app" style="display:none"><header class="repair-mast" id="repairMast"></header><div id="teamDock" hidden aria-hidden="true"><img id="teamDockPhoto" alt="" decoding="async"></div><nav id="nav" aria-label="ເມນູຫຼັກ"></nav><main id="m"></main></div>
 <div id="monthlyGate" role="dialog" aria-modal="true" aria-labelledby="monthTitle" hidden></div>
 <div id="toast"></div>
 <aside id="browser-help" role="status" hidden style="position:fixed;left:12px;right:12px;bottom:12px;z-index:3000;margin:auto;max-width:440px;border:1px solid #dfccd2;border-radius:14px;background:white;color:#57263a;padding:12px;text-align:left;font:14px/1.5 system-ui;box-shadow:0 6px 20px #32172433"><b>ຖ້າເປີດໜ້ານີ້ບໍ່ໄດ້</b><div style="margin:3px 0 7px">ເປີດລິ້ງນີ້ໃນ Chrome ຫຼື Safari ທີ່ອັບເດດແລ້ວ.</div><a id="browser-help-chrome" href="intent://ln-usabaiglitch.github.io/sl-mobile/#Intent;scheme=https;package=com.android.chrome;end" hidden style="display:inline-block;color:#74223c;margin-right:12px">ເປີດໃນ Chrome</a><a href="https://ln-usabaiglitch.github.io/sl-mobile/" style="color:#74223c">ລິ້ງໂດຍກົງ</a> <button type="button" id="browser-help-close" style="float:right;background:#fff;border:1px solid #d7bcc6;border-radius:6px">ປິດ</button></aside>
@@ -420,8 +430,8 @@ setTimeout(function() {
   }
  })();
  </script>
-<link rel="modulepreload" href="attendance.js?v=20261225l">
-<script type="module" id="compat-entry" src="compat-app.js?v=sl-attendance-20261225l"></script>
+<link rel="modulepreload" href="attendance.js?v=20261225m">
+<script type="module" id="compat-entry" src="compat-app.js?v=sl-attendance-20261225m"></script>
 <style id="site-snow-style">
 #site-snow{position:fixed;inset:0;width:100%;height:100%;z-index:25;pointer-events:none;contain:strict}
 #site-festive-corner{position:fixed;right:12px;bottom:88px;right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(88px + env(safe-area-inset-bottom,0px));width:36px;height:36px;z-index:24;opacity:.83;pointer-events:none}
