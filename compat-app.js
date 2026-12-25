@@ -311,7 +311,7 @@ onAuthStateChanged(auth, (u) => {
 // Attendance is lazy-loaded to preserve repair operations if its separate module is unavailable.
 var attendanceModule=null,attendanceApi=null;
 function getAttendanceModule(){
-  if(!attendanceModule)attendanceModule=import("./attendance.js?v=20261225g").then(a=>{attendanceApi=a;return a}).catch(e=>{attendanceModule=null;throw e});
+  if(!attendanceModule)attendanceModule=import("./attendance.js?v=20261225h").then(a=>{attendanceApi=a;return a}).catch(e=>{attendanceModule=null;throw e});
   return attendanceModule;
 }
 function vAttendance(){
