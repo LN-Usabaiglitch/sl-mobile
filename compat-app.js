@@ -310,13 +310,13 @@ onAuthStateChanged(auth, (u) => {
 // Attendance is lazy-loaded to preserve repair operations if its separate module is unavailable.
 var attendanceModule = null;
 function getAttendanceModule(){
-  if(!attendanceModule) attendanceModule=import("./attendance.js?v=20261225c").catch(e=>{attendanceModule=null;throw e});
+  if(!attendanceModule) attendanceModule=import("./attendance.js?v=20261225e").catch(e=>{attendanceModule=null;throw e});
   return attendanceModule;
 }
 function vAttendance(){
   $("#m").innerHTML='<div class="att-quickbar"><button type="button" class="btn g" onclick="go(\'attendanceNames\',\'attendance\')">✎ ປ່ຽນຊື່ພະນັກງານ</button><button type="button" class="btn g" onclick="go(\'attendancePin\',\'attendance\')">⚙ ປ່ຽນລະຫັດ</button></div><div id="att-root"><p>ກຳລັງໂຫຼດ…</p></div>';
   const root=$("#att-root");
-  getAttendanceModule().then(a=>{if(view==="attendance"&&root.isConnected)a.mountAttendance(root,fdb,S.attendanceNames||{})}).catch(()=>{if(root.isConnected)root.textContent="ໂຫຼດລະບົບລົງເວລາບໍ່ໄດ້"});
+  getAttendanceModule().then(a=>{if(view==="attendance"&&root.isConnected)a.mountAttendance(root,fdb,S.attendanceNames||{},loadExcel)}).catch(()=>{if(root.isConnected)root.textContent="ໂຫຼດລະບົບລົງເວລາບໍ່ໄດ້"});
 }
 function vAttendancePin(){
   const back=cur==="attendance"?"attendance":"set";
