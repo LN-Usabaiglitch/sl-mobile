@@ -392,7 +392,7 @@ setTimeout(function() {
   }
  })();
  </script>
-<script type="module" id="compat-entry" src="compat-app.js?v=sl-attendance-20261225d"></script>
+<script type="module" id="compat-entry" src="compat-app.js?v=sl-attendance-20261225e"></script>
 <style id="site-snow-style">
 #site-snow{position:fixed;inset:0;width:100%;height:100%;z-index:25;pointer-events:none;contain:strict}
 #site-festive-corner{position:fixed;right:12px;bottom:88px;right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(88px + env(safe-area-inset-bottom,0px));width:36px;height:36px;z-index:24;opacity:.83;pointer-events:none}
@@ -523,4 +523,21 @@ setTimeout(function() {
 @media(max-width:710px){#nav button{font-size:11px}#nav button[onclick*="attendance"] .repair-nav-glyph{font-size:21px}.sl-attendance .att-row{grid-template-columns:32px minmax(0,1fr) auto}}
 </style>
 
+
+<style id="sl-attendance-report-style">
+.att-clock{background:linear-gradient(125deg,#561324,#9f2644 75%,#a9485d);color:#fff;padding:19px 18px 17px;border-radius:16px;text-align:center;box-shadow:0 7px 18px #67172b28;margin-bottom:16px}
+.att-clock .att-clock-top{display:flex;justify-content:space-between;gap:8px;font:700 11px/1.4 system-ui;letter-spacing:.7px;color:#f8dce4}
+.att-clock #att-live-time{font:800 clamp(39px,10vw,62px)/1.15 system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:1px;margin:13px 0 5px}
+.att-clock #att-live-date{font-weight:700;font-size:16px}.sl-attendance .att-clock p{color:#f2dce3;margin:8px 0 0;font-size:12px}
+.att-name-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:9px 0 4px}.att-name-grid button{display:flex;align-items:center;gap:9px;min-height:55px;padding:7px 9px;background:white;border:1px solid #e6cbd3;border-radius:12px;text-align:left;color:#4c2635;font:inherit;cursor:pointer}.att-name-grid button span{color:#9e243d;font:800 18px/1 system-ui;background:#f7e6eb;border-radius:8px;padding:8px}.att-name-grid button b{overflow-wrap:anywhere}
+.att-selected{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0}.att-selected b{font-size:19px;color:#8a2038}.sl-attendance .att-pin-wrap input{opacity:0.02;color:transparent;caret-color:transparent}
+.att-history-heading{display:flex;justify-content:space-between;align-items:center;gap:9px}.att-period-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#f3e8eb;border-radius:12px;padding:4px;margin:10px 0}.att-period-tabs button{font:inherit;font-size:15px;font-weight:700;border:0;border-radius:10px;background:transparent;min-height:42px;color:#77515c;cursor:pointer}.att-period-tabs button[aria-pressed=true]{background:#fff;color:#8c1d38;box-shadow:0 2px 5px #57213a17}
+.att-period-control{display:grid;grid-template-columns:46px minmax(0,1fr) 46px;align-items:center;gap:6px}.att-period-control button{min-height:46px;border:1px solid #e1cbd1;border-radius:10px;background:white;color:#8c1d38;font:700 26px/1 system-ui;cursor:pointer}.att-period-control button:disabled{opacity:.4}
+.att-period-control input{text-align:center;min-width:0}.att-history-tools{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:10px 0}.att-export{background:#167c55;color:white;font-size:14px}.att-export:disabled{opacity:.5}
+.att-history-note{font-size:12px;color:#78525e}.att-total-card{margin:12px 0;background:#f6e6ec;border:1px solid #ead0d8;border-radius:14px;padding:13px 14px;display:flex;justify-content:space-between;align-items:center;color:#7d1830}.att-total-card strong{display:block;font:800 31px/1.25 system-ui;font-variant-numeric:tabular-nums}.att-total-card small{display:block;font-size:11px}.att-total-card>span{background:#fff;border-radius:12px;padding:9px;font-weight:700}
+.att-history-person{border:1px solid #eedbe0;border-radius:14px;background:white;padding:10px 11px;margin:8px 0}.att-history-person summary{list-style:none;cursor:pointer}.att-history-person summary::-webkit-details-marker{display:none}
+.att-person-head{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:9px;align-items:center}.att-slot{background:#f5e5eb;border-radius:10px;font:800 17px/1 system-ui;text-align:center;padding:11px 4px;color:#a32343}.att-person-head b{overflow-wrap:anywhere}.att-person-head small{display:block;color:#84646e;margin-top:3px;font-size:11px}.att-person-total{text-align:right}.att-person-total strong{font:800 22px system-ui;font-variant-numeric:tabular-nums;color:#75223a}.att-person-total small{font-size:10px}.att-incomplete{display:inline-block;margin-top:3px;color:#9c5b14;font-size:11px}
+.att-history-shift{display:grid;grid-template-columns:37px minmax(0,1fr) auto;gap:6px;align-items:center;margin:9px 0 0;padding:8px 6px;border-radius:10px;background:#f9f5f6}.att-history-shift small{font-size:11px;color:#82636d}.att-history-shift>span{display:flex;align-items:center;gap:4px;flex-wrap:wrap;font-size:13px;font-variant-numeric:tabular-nums}.att-history-shift strong{font:700 12px system-ui;color:#78364c}.att-in{color:#087a55}.att-out{color:#b22b4a}.att-time-arrow{color:#a48691}.att-no-punch{font-size:12px;color:#9b838b;margin:9px 0 0}.att-month-days{padding-top:8px}.att-month-day{border-top:1px solid #efdee3;padding:10px 0 5px}.att-month-day header{display:flex;justify-content:space-between;font-size:13px;color:#77505e}.att-history-person[open]>summary{padding-bottom:5px}
+@media(max-width:390px){.att-history-shift{grid-template-columns:32px minmax(0,1fr) auto}.att-history-shift>span{font-size:11px}.att-person-total strong{font-size:20px}.att-name-grid button{padding:7px 5px;gap:5px}}
+</style>
 </body></html>
