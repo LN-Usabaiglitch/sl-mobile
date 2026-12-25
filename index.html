@@ -112,7 +112,7 @@
  .repair-mast{display:flex;align-items:center;gap:9px;min-height:64px;position:sticky;top:0;z-index:5;padding:8px 14px;background:#0a3837;color:#fff;border-bottom:1px solid #36736a}
  .repair-mast-name{flex:1;min-width:0}.repair-mast-name strong,.repair-mast-name small{display:block}.repair-mast-name strong{font:800 17px/1.2 system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.repair-mast-name small{font-size:11px;color:#bbdfd3;margin-top:3px}
  .repair-mark{width:34px;height:37px;border-radius:9px;background:#bdf5d6;color:#123d36;display:grid;place-items:center;flex:none;font:900 13px system-ui}.repair-logout{border:1px solid #629288;background:transparent;color:white;font:inherit;font-size:12px;border-radius:8px;padding:4px 8px;min-height:36px;cursor:pointer}
- #nav{position:fixed;inset:auto 0 0;z-index:8;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:5px 5px max(6px,env(safe-area-inset-bottom,0px));gap:3px;background:#fff;color:#2e5750;border-top:1px solid #ccddd8;overflow:visible;box-shadow:0 -4px 13px #14392e14}
+ #nav{position:fixed;inset:auto 0 0;z-index:8;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:5px 5px max(6px,env(safe-area-inset-bottom,0px));gap:3px;background:#fff;color:#2e5750;border-top:1px solid #ccddd8;overflow:visible;box-shadow:0 -4px 13px #14392e14}
  #nav h1,#nav .build-tag,#nav .sp,#nav>.repair-desktop-logout{display:none}
  #nav button{color:#365d55;display:flex;flex-direction:column;align-items:center;justify-content:center;white-space:normal;font:inherit;font-size:11px;line-height:1.2;min-height:46px;padding:3px 0;gap:3px;border-radius:10px;background:transparent}
  #nav button.on{color:#0d5947;background:#e1f4eb;font-weight:700}#nav .repair-nav-glyph{font:700 16px/1 system-ui}
@@ -392,7 +392,7 @@ setTimeout(function() {
   }
  })();
  </script>
-<script type="module" id="compat-entry" src="compat-app.js?v=sl-status-20261225"></script>
+<script type="module" id="compat-entry" src="compat-app.js?v=sl-attendance-20261225a"></script>
 <style id="site-snow-style">
 #site-snow{position:fixed;inset:0;width:100%;height:100%;z-index:25;pointer-events:none;contain:strict}
 #site-festive-corner{position:fixed;right:12px;bottom:88px;right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(88px + env(safe-area-inset-bottom,0px));width:36px;height:36px;z-index:24;opacity:.83;pointer-events:none}
@@ -515,4 +515,10 @@ setTimeout(function() {
   schedule();
 })();
 </script>
+
+<style id="sl-attendance-style">
+.sl-attendance{margin-top:12px;max-width:760px}.sl-attendance [hidden]{display:none!important}.sl-attendance header p{color:#765967;margin:4px 0 16px}.sl-attendance select,.sl-attendance input{width:100%;min-height:46px;border-radius:10px;border:1px solid #e0c9d0;padding:7px 10px;font:inherit;background:#fff}.sl-attendance label{display:block;margin:10px 0 5px;font-weight:700;color:#583b46}.att-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}.att-actions button{min-height:54px;font:inherit;font-weight:800;border:0;border-radius:12px;background:#117c60;color:white;cursor:pointer}.att-actions button+button{background:#9e243d}.att-actions button:disabled{opacity:.45;cursor:default}.sl-attendance form{padding:12px 0}.sl-attendance form .btn{margin:10px 8px 0 0;min-height:40px}.sl-attendance [role=status]{padding:8px 0;font-weight:700;color:#a32237;min-height:20px}.sl-attendance [data-ok=true]{color:#0b785b}.att-summary-title{display:flex;align-items:center;justify-content:space-between;gap:8px}.att-row{display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;gap:8px;padding:12px 6px;border-bottom:1px solid #efdfe3}.att-row>b{font-size:17px;color:#9e243d}.att-row small{display:block;color:#765967;margin-top:3px;line-height:1.5}.att-badge{font-size:11px;border-radius:12px;padding:5px 7px;color:#74565e;background:#f6e9ed;white-space:nowrap}.att-badge.att-on{color:#066047;background:#ddf6ec}
+@media(max-width:710px){#nav button{font-size:10px}.sl-attendance .att-row{grid-template-columns:32px minmax(0,1fr) auto}}
+</style>
+
 </body></html>
