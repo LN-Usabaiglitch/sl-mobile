@@ -392,7 +392,7 @@ setTimeout(function() {
   }
  })();
  </script>
-<script type="module" id="compat-entry" src="compat-app.js?v=sl-attendance-20261225f"></script>
+<script type="module" id="compat-entry" src="compat-app.js?v=sl-attendance-20261225g"></script>
 <style id="site-snow-style">
 #site-snow{position:fixed;inset:0;width:100%;height:100%;z-index:25;pointer-events:none;contain:strict}
 #site-festive-corner{position:fixed;right:12px;bottom:88px;right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(88px + env(safe-area-inset-bottom,0px));width:36px;height:36px;z-index:24;opacity:.83;pointer-events:none}
@@ -550,5 +550,14 @@ setTimeout(function() {
 .sl-attendance #att-dialog #att-cancel{display:block;width:100%;min-height:44px;margin:12px 0 0}
 .sl-attendance #att-dialog #att-modal-feedback{min-height:0;padding:6px 0;white-space:normal}
 @media(max-width:390px){.sl-attendance #att-dialog #att-confirm{padding:12px}.sl-attendance #att-dialog #att-action-name{font-size:23px}}
+</style>
+<style id="sl-attendance-access-style">
+.att-access-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;background:#f5e9ed;border-radius:13px;padding:5px;margin:6px 0 12px;max-width:760px}.att-access-tabs button{font:inherit;font-size:12px;font-weight:700;border:0;background:transparent;color:#74525c;border-radius:10px;padding:8px 4px;min-height:46px;cursor:pointer}.att-access-tabs button[aria-pressed=true]{background:white;color:#8a2038;box-shadow:0 3px 8px #78213d23}
+#att-work[hidden],#att-review-host[hidden],#review-form[hidden],#att-day-wrap[hidden],#att-month-wrap[hidden]{display:none!important}.att-protected,.att-report-unlocked{max-width:760px}.att-protected label{display:block;font-weight:700;margin:10px 0 5px}.att-protected input#review-pin{display:block;width:100%;min-height:58px;font:700 23px/1 system-ui;letter-spacing:.5em;text-align:center;border:2px solid #dbbdc6;border-radius:12px;background:white}.att-protected .btn.att-confirm-btn{width:100%;min-height:48px;margin-top:10px}.att-protected #review-name{font-size:18px;color:#8a2038;font-weight:700;margin-top:10px}.att-protected #review-feedback{color:#a32237;margin-top:8px}.att-report-access{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}.att-report-access b{font-size:17px;color:#75223a}
+.att-name-grid button[style]{border:1px solid var(--staff-color,#97314a);border-left:5px solid var(--staff-color,#97314a);background:#fff}.att-name-grid button[style] span,.att-slot[style]{background:var(--staff-color,#97314a);color:#fff}.att-name-grid button[style] b{color:var(--staff-color,#97314a)}#att-dialog[style] .att-selected b{color:var(--staff-color,#8a2038)}#att-dialog[style] .att-pin-cells span.att-filled,#att-dialog[style] .att-pin-cells span.att-current{border-color:var(--staff-color,#97314a)}#att-dialog[style] .att-confirm-btn{background:var(--staff-color,#97314a)}
+.att-date-field{position:relative;display:flex;align-items:center;justify-content:center;border:1px solid #e4c8d1;border-radius:10px;background:#fff;min-height:46px;font-weight:800;color:#75223a;font-variant-numeric:tabular-nums}.att-date-field input{position:absolute;inset:0;width:100%;height:100%;opacity:.02;cursor:pointer;font-size:16px}.att-lunch{display:block;width:100%;border:1px solid #d6bdc3;background:#fff7f9;color:#733747;padding:12px 8px;margin:8px 0;border-radius:11px;cursor:pointer;font:inherit;font-size:14px;font-weight:700}.att-lunch[aria-pressed=true]{background:#f3e4ea;color:#84213c;border-color:#9d3050}
+.repair-summary-top{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}.repair-att-shortcuts{display:flex;gap:5px;margin-left:auto}.repair-att-shortcuts button{border:0;border-radius:8px;background:#087e58;color:white;font:inherit;font-weight:700;font-size:12px;padding:8px 10px;min-height:37px;cursor:pointer}.repair-att-shortcuts button+button{background:#9e243d}
+.repair-tile[data-group=active] .repair-glyph{display:none}.repair-tile[data-group=active] .repair-tile-head{padding-right:120px}.repair-active-clock{display:block;position:absolute;top:14px;right:16px;text-align:right;color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums;pointer-events:none}.repair-active-clock strong{display:block;font:800 clamp(23px,6vw,34px)/1.14 system-ui,sans-serif;color:#fff}.repair-tile[data-group=active] .repair-active-clock small{font:600 11px/1.4 system-ui,sans-serif;color:#f8dfe5;display:block;margin-top:4px}
+@media(max-width:390px){.att-access-tabs button{font-size:11px}.repair-active-clock{right:12px;top:13px}.repair-att-shortcuts button{padding:7px 8px;font-size:11px}}
 </style>
 </body></html>
